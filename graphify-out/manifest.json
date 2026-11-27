@@ -18,8 +18,8 @@
     "semantic_hash": ""
   },
   "data.json": {
-    "mtime": 1795788493.5995739,
-    "seen": 1795788504.3657646,
+    "mtime": 1795789453.1465936,
+    "seen": 1795789457.9039612,
     "ast_hash": "4947bb38b4c7d6fcd641c96189660e57",
     "semantic_hash": ""
   },
@@ -36,15 +36,15 @@
     "semantic_hash": ""
   },
   "README.md": {
-    "mtime": 1795788014.5989635,
-    "seen": 1795788026.2897243,
-    "ast_hash": "956132f3adf3cef8c18779b0844c8936",
+    "mtime": 1795789718.4504771,
+    "seen": 1795789730.7548444,
+    "ast_hash": "ff216b81955c2b45f0466053e5c27672",
     "semantic_hash": ""
   },
   "build.py": {
-    "mtime": 1795788483.3591835,
-    "seen": 1795788504.3657606,
-    "ast_hash": "082bc913ee38f066db040fac0ee2841b",
+    "mtime": 1795789435.8795776,
+    "seen": 1795789457.903957,
+    "ast_hash": "417c4e7426ca4b9077622b30597ea11c",
     "semantic_hash": ""
   },
   "logs/2026-11-27.yaml": {
@@ -54,9 +54,9 @@
     "semantic_hash": ""
   },
   "docs/telegram-agent-redesign.md": {
-    "mtime": 1795788242.096103,
-    "seen": 1795788245.4073234,
-    "ast_hash": "3a1655c8cd3cb631d967a6e7d6cca17a",
+    "mtime": 1795789711.0053744,
+    "seen": 1795789730.7548456,
+    "ast_hash": "7ad56472147eb455c06aaae645d4acc5",
     "semantic_hash": ""
   },
   "docs/ui-review.md": {
@@ -66,8 +66,8 @@
     "semantic_hash": ""
   },
   "profile.json": {
-    "mtime": 1795788493.6003108,
-    "seen": 1795788504.3657742,
+    "mtime": 1795789453.1468203,
+    "seen": 1795789457.90399,
     "ast_hash": "08bcf8c7e8aba3795a6acead330d7b27",
     "semantic_hash": ""
   },
@@ -87,6 +87,12 @@
     "mtime": 1795787951.8250973,
     "seen": 1795788026.2897165,
     "ast_hash": "b09fa157c7b0e11a2158505a534d5752",
+    "semantic_hash": ""
+  },
+  "tests/test_build.py": {
+    "mtime": 1795789446.2447207,
+    "seen": 1795789457.9039943,
+    "ast_hash": "612aad3fa2d7871278e4aeaeba38c37e",
     "semantic_hash": ""
   }
 }

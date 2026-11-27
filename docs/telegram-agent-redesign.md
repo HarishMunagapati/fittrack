@@ -74,6 +74,22 @@ logs/2026-11-27.yaml  ──▶  build.py  ──▶  data.json
                      GitHub Actions (safety net) + static site
 ```
 
+**n8n workflow diagram:**
+
+```mermaid
+flowchart LR
+    C1["Cron 10:00"] --> S1["Telegram send<br/>breakfast prompt"]
+    C2["Cron 13:00"] --> S2["Telegram send<br/>lunch prompt"]
+    C3["Cron 19:00"] --> S3["Telegram send<br/>dinner prompt"]
+    C4["Cron */40 min"] --> S4["Telegram send<br/>water reminder"]
+    TG["Telegram trigger"] --> LLM["LLM vision<br/>(meal photo)"]
+    LLM --> WR["Log writer webhook<br/>POST /write-log"]
+    WR --> YAML["logs/YYYY-MM-DD.yaml"]
+    YAML --> BUILD["build.py"]
+    BUILD --> GIT["git add / commit / push"]
+    GIT --> GH["GitHub Actions + static site"]
+```
+
 ### Components
 
 | Component | Responsibility | Suggested tech |
