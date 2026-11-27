@@ -197,6 +197,20 @@ The **clarification prompt is a feature, not a fallback**: the vision model shou
 
 Improvement for missed windows: the workflow should skip a meal prompt when a log for that day already exists (flag via the writer/state store), so proactive nudges don't double-log. Optional Phase 2: an end-of-day wrap-up prompt at `21:00` ("anything missed?").
 
+### 5.7 Custom menu (optional)
+
+Instead of free-form only, the Telegram chat can expose a custom menu via reply keyboards on the prompt sends:
+
+| Button | Action |
+|---|---|
+| Log Breakfast | Send breakfast prompt (`C1`, cron 10:00 logic) |
+| Log Lunch | Send lunch prompt (`C2`, cron 13:00 logic) |
+| Log Dinner | Send dinner prompt (`C3`, cron 19:00 logic) |
+| Log Water | Trigger/send water reminder (`C4`) |
+| Status | Send wizard state / last log status |
+
+Button presses reuse the same handlers as the cron-driven prompts, so the state machine and writer are unchanged.
+
 ---
 
 ## 6. Source format: markdown vs JSON vs YAML
