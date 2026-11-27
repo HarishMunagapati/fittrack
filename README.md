@@ -60,6 +60,7 @@ docker run ... n8n
 
 - n8n workflow: `fittrack` (single workflow — cron meal prompts, water reminder, Telegram → LLM → log writer, writer commits to git on every update), exported as JSON in `n8n/workflows/fittrack.json`.
 - Log writer webhook: `POST /write-log` on the host writes `logs/YYYY-MM-DD.yaml`, then runs `python3 build.py` and commits.
+- Git: handled by the log writer (remote URL + deploy key/PAT on the host), not by n8n.
 - Env: `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, `CHECKIN_TIME`, `TZ`, `REPO_DIR`, `DRY_RUN`.
 
 See [`docs/telegram-agent-redesign.md`](docs/telegram-agent-redesign.md) for the full n8n-based design.

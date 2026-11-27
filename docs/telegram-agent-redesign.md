@@ -355,6 +355,7 @@ Notes:
 - If the push fails, keep the local commit and retry with backoff; notify the user once.
 - No markdown view is generated. `logs.html` already renders every entry; GitHub renders YAML readably.
 - The n8n workflow lives in the repo (`n8n/workflows/fittrack.json`) and calls the writer via a local webhook (`POST /write-log`).
+- **Git credentials:** the workflow does not push to git itself. The log writer (running on the host) holds the git remote URL and credentials (deploy key or PAT) and performs `git add` / commit / push. n8n only triggers the writer via HTTP.
 
 ---
 
