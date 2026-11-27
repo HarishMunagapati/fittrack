@@ -372,10 +372,8 @@ Order of operations on confirm (n8n workflow → log-writer webhook):
 3. Write `logs/YYYY-MM-DD.yaml` from the validated answers.
 4. Run `python3 build.py` (validate YAML → `data.json` + `profile.json`).
 5. If the build reports validation errors → do **not** commit; tell the user.
-6. `git add logs/ data.json profile.json` (add `media/` when photos exist).
-7. `git commit -m "feat(log): 2026-11-27 via telegram [skip ci]"`.
-8. `git push`.
-9. Reply with the summary and the dashboard link.
+6. Commit + push via the **n8n GitHub node** (PAT-authenticated) — the workflow now owns this step; the writer only collects answers.
+7. Reply with the summary and the dashboard link.
 
 Notes:
 
@@ -385,7 +383,7 @@ Notes:
 - If the push fails, keep the local commit and retry with backoff; notify the user once.
 - No markdown view is generated. `logs.html` already renders every entry; GitHub renders YAML readably.
 - The n8n workflow lives in the repo (`n8n/workflows/fittrack.json`) and calls the writer via a local webhook (`POST /write-log`).
-- **Git credentials:** the workflow does not push to git itself. The log writer (running on the host) holds the git remote URL and credentials (deploy key or PAT) and performs `git add` / commit / push. n8n only triggers the writer via HTTP.
+- **Git:** the n8n workflow performs the commit/push itself via the GitHub node (PAT-authenticated); the writer only collects answers/state. The GitHub Action remains the safety net for manual pushes.
 
 ---
 
