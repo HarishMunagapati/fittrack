@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Local-first fitness and nutrition dashboard driven by daily YAML logs.">
   <title>FitTrack - Fitness & Nutrition Dashboard</title>
   <link rel="stylesheet" href="styles.css">
 </head>
@@ -15,7 +16,7 @@
         </div>
         <div>
           <h1><span class="brand">FitTrack</span></h1>
-          <p>Dynamic Height-Based Targets & Analytics</p>
+          <p>Daily Nutrition, Activity & Trend Analytics</p>
         </div>
       </div>
       <button class="theme-toggle" id="theme-toggle-btn" onclick="toggleTheme()">
@@ -24,10 +25,10 @@
     </div>
   </header>
 
-  <main class="container">
+  <main class="container dashboard">
     <!-- Single Global Timeframe Bar -->
-    <section class="card full-width toolbar-card" style="margin-bottom: 0.5rem;">
-      <div class="toolbar-wrapper" style="width: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 1rem;">
+    <section class="card full-width toolbar-card">
+      <div class="toolbar-wrapper">
         <div class="toolbar-group">
           <div class="toolbar-label">Global Time Range</div>
           <div class="timeframe-tabs">
@@ -36,13 +37,13 @@
             <button class="time-tab" onclick="setGlobalTimeframe('thisMonth', this)">This Month</button>
             <button class="time-tab" onclick="setGlobalTimeframe('allTime', this)">All Time</button>
             <div class="custom-date-inline">
-              <input type="date" id="start-date" onchange="applyCustomRange()">
+              <input type="date" id="start-date" onchange="applyCustomRange()" aria-label="Start date">
               <span>to</span>
-              <input type="date" id="end-date" onchange="applyCustomRange()">
+              <input type="date" id="end-date" onchange="applyCustomRange()" aria-label="End date">
             </div>
           </div>
         </div>
-        <div class="toolbar-divider" style="width: 1px; height: 24px; background: var(--border);"></div>
+        <div class="toolbar-divider"></div>
         <div class="toolbar-group">
           <a href="logs.html" class="time-tab" style="text-decoration: none; display: flex; align-items: center; gap: 0.5rem;">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
@@ -52,78 +53,196 @@
       </div>
     </section>
 
-    <!-- Daily Calories Tracker -->
+    <!-- Calories -->
     <section class="card" id="calories-section">
-      <h2><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg> Calories Intake (<span class="tf-label">Today</span>)</h2>
-      <div class="metrics">
-        <div class="metric">
-          <div class="value" id="calories-today">1,760</div>
-          <div class="label">Achieved</div>
+      <h2><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg> Calories Intake</h2>
+      <div class="calorie-hero">
+        <div class="calorie-main">
+          <div class="calorie-figure"><span id="calories-today">0</span><small>kcal</small></div>
+          <div class="calorie-target">of <span id="calories-goal">0</span> kcal target</div>
+          <div class="progress-track" role="progressbar" aria-label="Calorie progress" aria-valuemin="0" aria-valuemax="100">
+            <div class="progress-fill" id="calories-fill"></div>
+          </div>
+          <div class="metric-note" id="calories-pct"></div>
         </div>
-        <div class="metric">
-          <div class="value" id="calories-goal">2,200</div>
-          <div class="label">Target TDEE</div>
-        </div>
-        <div class="metric">
-          <div class="value" id="calories-remaining">440</div>
-          <div class="label">Difference</div>
+        <div class="calorie-facts">
+          <div class="calorie-fact">
+            <span class="fact-value" id="calories-remaining">0</span>
+            <span class="fact-label">Difference</span>
+          </div>
+          <div class="calorie-fact">
+            <span class="fact-value" id="calories-net">0</span>
+            <span class="fact-label">Net after workouts</span>
+          </div>
+          <div class="calorie-fact">
+            <span class="fact-value" id="calories-tdee">—</span>
+            <span class="fact-label">Maintenance (TDEE)</span>
+          </div>
         </div>
       </div>
     </section>
 
-    <!-- Macros & Nutrition Breakdown -->
+    <!-- Macros -->
     <section class="card" id="macros-section">
-      <h2><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M11 9H9V2H7v7H5V2H3v7c0 2.12 1.66 3.84 3.75 3.97V22h2.5v-9.03C11.34 12.84 13 11.12 13 9V2h-2v7zm5-3v8h2.5v8H21V2c-2.76 0-5 2.24-5 4z"/></svg> Nutrition Breakdown (<span class="tf-label">Today</span>)</h2>
+      <h2><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M11 9H9V2H7v7H5V2H3v7c0 2.12 1.66 3.84 3.75 3.97V22h2.5v-9.03C11.34 12.84 13 11.12 13 9V2h-2v7zm5-3v8h2.5v8H21V2c-2.76 0-5 2.24-5 4z"/></svg> Nutrition Breakdown</h2>
       <div class="macro-bars">
         <div class="macro-item">
           <div class="macro-header">
             <span>Protein</span>
-            <span><strong id="protein-today">135g</strong> / <span id="protein-goal">140g</span></span>
+            <span><strong id="protein-today">0g</strong> / <span id="protein-goal">0g</span></span>
           </div>
-          <div class="progress-track"><div class="progress-fill" id="protein-fill"></div></div>
+          <div class="progress-track" role="progressbar" aria-label="Protein progress" aria-valuemin="0" aria-valuemax="100"><div class="progress-fill" id="protein-fill"></div></div>
+          <div class="macro-meta" id="protein-meta"></div>
         </div>
         <div class="macro-item">
           <div class="macro-header">
             <span>Carbs</span>
-            <span><strong id="carbs-today">180g</strong> / <span id="carbs-goal">220g</span></span>
+            <span><strong id="carbs-today">0g</strong> / <span id="carbs-goal">0g</span></span>
           </div>
-          <div class="progress-track"><div class="progress-fill" id="carbs-fill"></div></div>
+          <div class="progress-track" role="progressbar" aria-label="Carbs progress" aria-valuemin="0" aria-valuemax="100"><div class="progress-fill" id="carbs-fill"></div></div>
+          <div class="macro-meta" id="carbs-meta"></div>
         </div>
         <div class="macro-item">
           <div class="macro-header">
             <span>Fat</span>
-            <span><strong id="fat-today">55g</strong> / <span id="fat-goal">70g</span></span>
+            <span><strong id="fat-today">0g</strong> / <span id="fat-goal">0g</span></span>
           </div>
-          <div class="progress-track"><div class="progress-fill" id="fat-fill"></div></div>
+          <div class="progress-track" role="progressbar" aria-label="Fat progress" aria-valuemin="0" aria-valuemax="100"><div class="progress-fill" id="fat-fill"></div></div>
+          <div class="macro-meta" id="fat-meta"></div>
+        </div>
+        <div class="macro-item">
+          <div class="macro-header">
+            <span>Water</span>
+            <span><strong id="water-today">0L</strong> / <span id="water-goal">0L</span></span>
+          </div>
+          <div class="progress-track" role="progressbar" aria-label="Water progress" aria-valuemin="0" aria-valuemax="100"><div class="progress-fill" id="water-fill"></div></div>
+          <div class="macro-meta" id="water-meta"></div>
         </div>
       </div>
     </section>
 
     <!-- Steps & Workouts -->
     <section class="card" id="activity-section">
-      <h2><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 22c1.1 0 2.2-.1 3.2-.3l5-5C20.6 15 19 12.4 17.3 10l3.5-3.5C15.4 5.6 12.6 5 9 5S2.6 5.6 1 8l5 5c1.5 1.4 1.6 3.6.1 5l-5 5zM12 4l-2.5 3L5 9h14l-2.5-3z"/></svg> Steps & Workouts (<span class="tf-label">Today</span>)</h2>
+      <h2><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 22c1.1 0 2.2-.1 3.2-.3l5-5C20.6 15 19 12.4 17.3 10l3.5-3.5C15.4 5.6 12.6 5 9 5S2.6 5.6 1 8l5 5c1.5 1.4 1.6 3.6.1 5l-5 5zM12 4l-2.5 3L5 9h14l-2.5-3z"/></svg> Steps & Workouts</h2>
       <div class="metrics">
         <div class="metric">
-          <div class="value" id="steps-today">8,423</div>
+          <div class="value" id="steps-today">0</div>
           <div class="label">Total Steps</div>
+          <div class="metric-note" id="steps-pct"></div>
         </div>
         <div class="metric">
-          <div class="value" id="steps-goal">10,000</div>
+          <div class="value" id="steps-goal">0</div>
           <div class="label">Step Goal</div>
         </div>
         <div class="metric">
-          <div class="value" id="steps-remaining">1,577</div>
+          <div class="value" id="steps-remaining">0</div>
           <div class="label">Difference</div>
         </div>
       </div>
       <div class="workout-list" id="workout-list" style="margin-top: 1.5rem;"></div>
     </section>
 
-    <!-- Analytics Graph -->
+    <!-- Body & Trends -->
+    <section class="card" id="body-section">
+      <h2><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a4 4 0 110 8 4 4 0 010-8zm0 10c4.42 0 8 1.79 8 4v2H4v-2c0-2.21 3.58-4 8-4z"/></svg> Body & Trends</h2>
+      <div class="metrics">
+        <div class="metric">
+          <div class="value" id="body-weight">—</div>
+          <div class="label">Weight (kg)</div>
+        </div>
+        <div class="metric">
+          <div class="value" id="body-bmi">—</div>
+          <div class="label">BMI</div>
+        </div>
+        <div class="metric">
+          <div class="value" id="body-change">—</div>
+          <div class="label">7-Day Change</div>
+        </div>
+        <div class="metric">
+          <div class="value" id="body-range">—</div>
+          <div class="label">Healthy Range (kg)</div>
+        </div>
+        <div class="metric">
+          <div class="value" id="body-fat">—</div>
+          <div class="label">Body Fat</div>
+        </div>
+        <div class="metric">
+          <div class="value" id="body-waist">—</div>
+          <div class="label">Waist</div>
+        </div>
+        <div class="metric">
+          <div class="value" id="body-sleep">—</div>
+          <div class="label">Sleep</div>
+        </div>
+        <div class="metric">
+          <div class="value" id="body-hr">—</div>
+          <div class="label">Resting HR</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Adherence & Streaks -->
+    <section class="card" id="adherence-section">
+      <h2><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M9 16.2l-3.5-3.5L4 14.2 9 19l11-11-1.4-1.4z"/></svg> Adherence & Streaks</h2>
+      <div class="metrics">
+        <div class="metric">
+          <div class="value" id="adh-cal">—</div>
+          <div class="label">Calories</div>
+        </div>
+        <div class="metric">
+          <div class="value" id="adh-protein">—</div>
+          <div class="label">Protein</div>
+        </div>
+        <div class="metric">
+          <div class="value" id="adh-water">—</div>
+          <div class="label">Water</div>
+        </div>
+        <div class="metric">
+          <div class="value" id="adh-steps">—</div>
+          <div class="label">Steps</div>
+        </div>
+        <div class="metric">
+          <div class="value" id="streak-log">—</div>
+          <div class="label">Log Streak</div>
+        </div>
+        <div class="metric">
+          <div class="value" id="streak-steps">—</div>
+          <div class="label">Step Streak</div>
+        </div>
+        <div class="metric">
+          <div class="value" id="streak-water">—</div>
+          <div class="label">Water Streak</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Last 7 Days -->
+    <section class="card" id="weekly-section">
+      <h2><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M19 4h-1V2h-2v2H8V2H6v2H5a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2V6a2 2 0 00-2-2zm0 16H5V10h14v10zM5 8V6h14v2H5z"/></svg> Last 7 Days</h2>
+      <div class="metrics">
+        <div class="metric">
+          <div class="value" id="week-logged">—</div>
+          <div class="label">Days Logged</div>
+        </div>
+        <div class="metric">
+          <div class="value" id="week-cal">—</div>
+          <div class="label">Avg Calories</div>
+        </div>
+        <div class="metric">
+          <div class="value" id="week-weight">—</div>
+          <div class="label">Weight Change</div>
+        </div>
+        <div class="metric">
+          <div class="value" id="week-steps">—</div>
+          <div class="label">Step-Goal Days</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Analytics -->
     <section class="card full-width" id="chart-section">
-      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem; border-bottom: 1px solid var(--border); padding-bottom: 0.75rem;">
-        <h2 style="border: none; margin-bottom: 0; padding-bottom: 0;"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M3 3v18h18v-2H5V3H3zm4 10h2v5H7v-5zm4-3h2v8h-2v-8zm4-5h2v13h-2V5z"/></svg> Performance Analytics</h2>
-        
+      <div class="chart-head">
+        <h2><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M3 3v18h18v-2H5V3H3zm4 10h2v5H7v-5zm4-3h2v8h-2v-8zm4-5h2v13h-2V5z"/></svg> Performance Analytics</h2>
         <div class="chart-toggles">
           <label class="toggle-chip active" id="toggle-weight">
             <input type="checkbox" checked onchange="toggleSeries('weight', this.checked)">
@@ -141,19 +260,33 @@
             <input type="checkbox" checked onchange="toggleSeries('caloriesTarget', this.checked)">
             <span class="chip-dot" style="background: #fbbf24;"></span> Cal Target
           </label>
-          <label class="toggle-chip active" id="toggle-protein">
-            <input type="checkbox" checked onchange="toggleSeries('protein', this.checked)">
-            <span class="chip-dot" style="background: #3b82f6;"></span> Protein
-          </label>
-          <label class="toggle-chip active" id="toggle-proteinTarget">
-            <input type="checkbox" checked onchange="toggleSeries('proteinTarget', this.checked)">
-            <span class="chip-dot" style="background: #93c5fd;"></span> Pro Target
-          </label>
         </div>
       </div>
 
       <div class="weight-history">
-        <canvas id="multiChart"></canvas>
+        <canvas id="multiChart" role="img" aria-label="Weight and calories trend chart"></canvas>
+      </div>
+
+      <div class="chart-head chart-head-sub">
+        <h3 class="chart-subtitle">Goal Adherence <span class="chart-note">% of target</span></h3>
+        <div class="chart-toggles">
+          <label class="toggle-chip active" id="toggle-adh-protein">
+            <input type="checkbox" checked onchange="toggleAdherence('protein', this.checked)">
+            <span class="chip-dot" style="background: #3b82f6;"></span> Protein
+          </label>
+          <label class="toggle-chip active" id="toggle-adh-water">
+            <input type="checkbox" checked onchange="toggleAdherence('water', this.checked)">
+            <span class="chip-dot" style="background: #06b6d4;"></span> Water
+          </label>
+          <label class="toggle-chip active" id="toggle-adh-steps">
+            <input type="checkbox" checked onchange="toggleAdherence('steps', this.checked)">
+            <span class="chip-dot" style="background: #8b5cf6;"></span> Steps
+          </label>
+        </div>
+      </div>
+
+      <div class="weight-history adherence-history">
+        <canvas id="adherenceChart" role="img" aria-label="Protein, water, and steps as percent of target"></canvas>
       </div>
     </section>
   </main>
@@ -161,6 +294,7 @@
   <footer>
     <div class="container">
       <p>&copy; 2026 FitTrack. All rights reserved.</p>
+      <p id="last-updated"></p>
     </div>
   </footer>
 

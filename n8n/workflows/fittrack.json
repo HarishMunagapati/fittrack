@@ -1,0 +1,96 @@
+{
+  "name": "FitTrack Check-In",
+  "nodes": [
+    {
+      "parameters": { "cronExpression": "0 10 * * *", "timezone": "Asia/Kolkata" },
+      "name": "Cron Breakfast",
+      "type": "n8n-nodes-base.cron",
+      "typeVersion": 1,
+      "position": [240, 300]
+    },
+    {
+      "parameters": { "chatId": "REPLACE_WITH_YOUR_TELEGRAM_CHAT_ID", "text": "🍳 Breakfast time — send your breakfast as a pipe line (e.g. `Breakfast | oats, berries, honey | 450`) or a photo." },
+      "name": "Send Breakfast",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.1,
+      "position": [460, 300]
+    },
+    {
+      "parameters": { "cronExpression": "0 13 * * *", "timezone": "Asia/Kolkata" },
+      "name": "Cron Lunch",
+      "type": "n8n-nodes-base.cron",
+      "typeVersion": 1,
+      "position": [240, 560]
+    },
+    {
+      "parameters": { "chatId": "REPLACE_WITH_YOUR_TELEGRAM_CHAT_ID", "text": "🍽️ Lunch time — send your lunch as a pipe line (e.g. `Lunch | Grilled Chicken Breast, Greens, Dressing | 400`) or a photo." },
+      "name": "Send Lunch",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.1,
+      "position": [460, 560]
+    },
+    {
+      "parameters": { "cronExpression": "0 19 * * *", "timezone": "Asia/Kolkata" },
+      "name": "Cron Dinner",
+      "type": "n8n-nodes-base.cron",
+      "typeVersion": 1,
+      "position": [240, 820]
+    },
+    {
+      "parameters": { "chatId": "REPLACE_WITH_YOUR_TELEGRAM_CHAT_ID", "text": "🍽️ Dinner time — send your dinner as a pipe line (e.g. `Dinner | Baked Salmon, Asparagus, Quinoa | 650`) or a photo." },
+      "name": "Send Dinner",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.1,
+      "position": [460, 820]
+    },
+    {
+      "parameters": { "cronExpression": "*/40 * * * *", "timezone": "Asia/Kolkata" },
+      "name": "Cron Water",
+      "type": "n8n-nodes-base.cron",
+      "typeVersion": 1,
+      "position": [240, 1080]
+    },
+    {
+      "parameters": { "chatId": "REPLACE_WITH_YOUR_TELEGRAM_CHAT_ID", "text": "💧 Hydration check — time to drink water / log today's water intake." },
+      "name": "Send Water",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.1,
+      "position": [460, 1080]
+    },
+    {
+      "parameters": { "updates": ["message"] },
+      "name": "Telegram Trigger",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.1,
+      "position": [240, 1340]
+    },
+    {
+      "parameters": {
+        "model": "GPT-4o",
+        "prompt": "You are a nutrition assistant. Estimate calories and protein for the food in this image. Reply as JSON: {\"items\": [{\"food\": \"string\", \"calories\": number, \"protein\": number}]}"
+      },
+      "name": "LLM Vision",
+      "type": "n8n-nodes-base.langchain",
+      "typeVersion": 1,
+      "position": [460, 1340]
+    },
+    {
+      "parameters": { "url": "http://localhost:8000/write-log", "method": "POST", "jsonParameters": true, "jsonBody": "={{ $json }}" },
+      "name": "Log Writer",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [660, 1340]
+    }
+  ],
+  "connections": {
+    "Cron Breakfast": { "main": [[{ "node": "Send Breakfast", "type": "main", "index": 0 }]] },
+    "Cron Lunch": { "main": [[{ "node": "Send Lunch", "type": "main", "index": 0 }]] },
+    "Cron Dinner": { "main": [[{ "node": "Send Dinner", "type": "main", "index": 0 }]] },
+    "Cron Water": { "main": [[{ "node": "Send Water", "type": "main", "index": 0 }]] },
+    "Telegram Trigger": { "main": [[{ "node": "LLM Vision", "type": "main", "index": 0 }]] },
+    "LLM Vision": { "main": [[{ "node": "Log Writer", "type": "main", "index": 0 }]] }
+  },
+  "active": false,
+  "settings": { "executionOrder": "v1" },
+  "id": "fittrack"
+}

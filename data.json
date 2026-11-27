@@ -3,46 +3,147 @@
     "date": "2026-11-27",
     "weight": 74.0,
     "calories": 1760,
-    "caloriesTarget": 2200,
-    "protein": 135,
+    "caloriesTarget": 2000,
+    "protein": 127,
     "proteinTarget": 140,
-    "steps": 0,
+    "carbs": 0,
+    "carbsTarget": 358,
+    "fat": 0,
+    "fatTarget": 73,
+    "water": 0.0,
+    "waterTarget": 2.6,
+    "steps": 8423,
     "stepsGoal": 10000,
-    "activities": [],
+    "bodyFat": 0.0,
+    "waist": 0.0,
+    "sleepHours": 0.0,
+    "restingHr": 0,
+    "activities": [
+      {
+        "metric": "Steps",
+        "achieved": "8,423",
+        "target": "10,000",
+        "details": ""
+      },
+      {
+        "metric": "Distance",
+        "achieved": "6.2 km",
+        "target": "",
+        "details": ""
+      },
+      {
+        "metric": "Active Time",
+        "achieved": "45 mins",
+        "target": "",
+        "details": ""
+      }
+    ],
     "meals": [
       {
         "category": "Breakfast",
-        "food": "Rolled Oats <br> Mixed Berries <br> Honey",
-        "portion": "1 cup <br> 1/2 cup <br> 1 tbsp",
-        "calories": "300  100  50"
+        "items": [
+          {
+            "food": "Rolled Oats",
+            "portion": "1 cup",
+            "calories": 300,
+            "protein": 10
+          },
+          {
+            "food": "Mixed Berries",
+            "portion": "1/2 cup",
+            "calories": 100,
+            "protein": 1
+          },
+          {
+            "food": "Honey",
+            "portion": "1 tbsp",
+            "calories": 50,
+            "protein": 0
+          }
+        ],
+        "calories": 450,
+        "protein": 11
       },
       {
         "category": "Lunch",
-        "food": "Grilled Chicken Breast <br> Mixed Greens <br> Olive Oil Dressing",
-        "portion": "150g <br> 2 cups <br> 1 tbsp",
-        "calories": "250  50  100"
+        "items": [
+          {
+            "food": "Grilled Chicken Breast",
+            "portion": "150g",
+            "calories": 250,
+            "protein": 46
+          },
+          {
+            "food": "Mixed Greens",
+            "portion": "2 cups",
+            "calories": 50,
+            "protein": 2
+          },
+          {
+            "food": "Olive Oil Dressing",
+            "portion": "1 tbsp",
+            "calories": 100,
+            "protein": 0
+          }
+        ],
+        "calories": 400,
+        "protein": 48
       },
       {
         "category": "Dinner",
-        "food": "Baked Salmon <br> Steamed Asparagus <br> Quinoa",
-        "portion": "200g <br> 1 cup <br> 1/2 cup",
-        "calories": "400  40  210"
+        "items": [
+          {
+            "food": "Baked Salmon",
+            "portion": "200g",
+            "calories": 400,
+            "protein": 40
+          },
+          {
+            "food": "Steamed Asparagus",
+            "portion": "1 cup",
+            "calories": 40,
+            "protein": 3
+          },
+          {
+            "food": "Quinoa",
+            "portion": "1/2 cup",
+            "calories": 210,
+            "protein": 4
+          }
+        ],
+        "calories": 650,
+        "protein": 47
       },
       {
         "category": "Snacks",
-        "food": "Greek Yogurt <br> Almonds",
-        "portion": "1 container <br> 1 oz",
-        "calories": "100  160"
+        "items": [
+          {
+            "food": "Greek Yogurt",
+            "portion": "1 container",
+            "calories": 100,
+            "protein": 15
+          },
+          {
+            "food": "Almonds",
+            "portion": "1 oz",
+            "calories": 160,
+            "protein": 6
+          }
+        ],
+        "calories": 260,
+        "protein": 21
       }
     ],
     "workouts": [
       {
         "exercise": "Running",
-        "duration": "30",
+        "duration": 30,
         "intensity": "Moderate pace (9.5 km/h)",
-        "calories": "350"
+        "calories": 350
       }
     ],
-    "notes": "- Mood / Energy level: High\n- Notes: Hit all workout targets for today!"
+    "notes": "- Mood / Energy level: High\n- Hit all workout targets for today!",
+    "workoutCalories": 350,
+    "netCalories": 1410
   }
 ]

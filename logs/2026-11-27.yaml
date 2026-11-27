@@ -1,0 +1,59 @@
+# Source of truth for 2026-11-27. Edit freely; then run `python3 build.py`.
+date: 2026-11-27
+weight: 74.0
+water: 0        # not logged in the old markdown
+calories: 1760
+calories_target: 2000
+protein: 127    # sum of the per-item protein below
+protein_target: 140
+carbs: 0        # not logged
+fat: 0          # not logged
+steps: 8423
+steps_goal: 10000
+body_fat: 0     # optional, percent
+waist: 0        # optional, cm
+sleep_hours: 0  # optional
+resting_hr: 0   # optional, bpm
+
+meals:
+  - category: Breakfast
+    items: [Rolled Oats, Mixed Berries, Honey]
+    portion: [1 cup, 1/2 cup, 1 tbsp]
+    calories: [300, 100, 50]
+    protein: [10, 1, 0]
+  - category: Lunch
+    items: [Grilled Chicken Breast, Mixed Greens, Olive Oil Dressing]
+    portion: [150g, 2 cups, 1 tbsp]
+    calories: [250, 50, 100]
+    protein: [46, 2, 0]
+  - category: Dinner
+    items: [Baked Salmon, Steamed Asparagus, Quinoa]
+    portion: [200g, 1 cup, 1/2 cup]
+    calories: [400, 40, 210]
+    protein: [40, 3, 4]
+  - category: Snacks
+    items: [Greek Yogurt, Almonds]
+    portion: [1 container, 1 oz]
+    calories: [100, 160]
+    protein: [15, 6]
+
+activities:
+  - metric: Steps
+    achieved: "8,423"
+    target: "10,000"
+  - metric: Distance
+    achieved: "6.2 km"
+    target: ""
+  - metric: Active Time
+    achieved: "45 mins"
+    target: ""
+
+workouts:
+  - exercise: Running
+    duration: 30
+    intensity: Moderate pace (9.5 km/h)
+    calories: 350
+
+notes: |
+  - Mood / Energy level: High
+  - Hit all workout targets for today!

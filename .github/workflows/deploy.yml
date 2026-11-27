@@ -1,26 +1,32 @@
-name: Build and Update Data
+name: Build dashboard data
 
 on:
   push:
     branches: [ main, master ]
+    paths:
+      - 'logs/**'
+      - 'profile.yaml'
+      - 'build.py'
 
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v3
+      - uses: actions/checkout@v4
 
-      - name: Set up Python
-        uses: actions/setup-python@v4
+      - uses: actions/setup-python@v5
         with:
           python-version: '3.10'
 
-      - name: Generate JSON Data Bridge
-        run: python3 update_data.py
+      - name: Install PyYAML
+        run: pip install pyyaml
 
-      - name: Commit and push if data changed
+      - name: Build data.json from logs
+        run: python3 build.py
+
+      - name: Commit if data changed
         run: |
           git config --global user.name "GitHub Actions Bot"
           git config --global user.email "actions@github.com"
-          git add data.json logs.json
-          git diff --quiet && git diff --staged --quiet || (git commit -m "chore: auto-update markdown data bridge [skip ci]" && git push)
+          git add data.json profile.json
+          git diff --quiet && git diff --cached --quiet || (git commit -m "chore: rebuild data.json [skip ci]" && git push)

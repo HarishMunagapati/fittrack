@@ -3,289 +3,189 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Detailed daily fitness and nutrition logs from local YAML files.">
   <title>Daily Fitness Logs - FitTrack</title>
   <link rel="stylesheet" href="styles.css">
   <style>
-    .log-card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      margin-bottom: 2rem;
-      box-shadow: var(--shadow);
-      overflow: hidden;
-    }
-    .log-header {
-      background: var(--background);
-      padding: 1.25rem 1.5rem;
-      border-bottom: 1px solid var(--border);
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: center;
-      gap: 1rem;
-    }
-    .log-date-title {
-      font-size: 1.2rem;
-      font-weight: 700;
-      color: var(--primary);
-      display: flex;
-      align-items: center;
-      gap: 0.5rem;
-    }
-    .log-meta-badges {
-      display: flex;
-      gap: 1rem;
-      font-size: 0.85rem;
-      font-weight: 600;
-    }
-    .badge {
-      padding: 0.25rem 0.6rem;
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      color: var(--text);
-    }
-    .log-section-body {
-      padding: 1.5rem;
-    }
-    .sub-heading {
-      font-size: 0.95rem;
-      font-weight: 700;
-      color: var(--text);
-      margin-bottom: 0.75rem;
-      margin-top: 1.25rem;
-      display: flex;
-      align-items: center;
-      gap: 0.5rem;
-    }
-    .inner-table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 0.85rem;
-      margin-bottom: 1rem;
-    }
-    .inner-table th {
-      background: var(--background);
-      color: var(--muted);
-      padding: 0.6rem 0.8rem;
-      text-align: left;
-      border-bottom: 1px solid var(--border);
-      font-weight: 600;
-    }
-    .inner-table td {
-      padding: 0.6rem 0.8rem;
-      border-bottom: 1px solid var(--border);
-      color: var(--text);
-    }
-    .inner-table tr:last-child td {
-      border-bottom: none;
-    }
-    .notes-box {
-      background: var(--background);
-      padding: 1rem;
-      border-radius: 8px;
-      border: 1px solid var(--border);
-      font-size: 0.85rem;
-      color: var(--text);
-      line-height: 1.4;
-      margin-top: 0.5rem;
-    }
-    .back-nav {
-      display: inline-flex;
-      align-items: center;
-      gap: 0.5rem;
-      margin-bottom: 1.5rem;
-      color: var(--muted);
-      text-decoration: none;
-      font-weight: 600;
-      font-size: 0.9rem;
-      transition: color 0.2s;
-    }
-    .back-nav:hover {
-      color: var(--primary);
-    }
+    .logs-main { max-width: 1100px; }
+    .log-filters { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; margin-bottom: 1.25rem; }
+    .log-filters input,
+    .log-filters select { background: var(--card); border: 1px solid var(--border); color: var(--text); padding: 0.55rem 0.8rem; border-radius: 10px; font-size: 0.85rem; font-family: inherit; }
+    .log-filters input { flex: 1 1 220px; }
+    .log-filters input:focus,
+    .log-filters select:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-soft); }
+    .log-count { font-size: 0.78rem; color: var(--muted); margin-left: auto; white-space: nowrap; }
+    .log-card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); margin-bottom: 1.25rem; box-shadow: var(--shadow); overflow: hidden; }
+    .log-header { background: var(--bg-soft); padding: 1rem 1.25rem; border-bottom: 1px solid var(--border); display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.75rem; }
+    .log-date-title { font-size: 1.05rem; font-weight: 800; letter-spacing: -0.02em; color: var(--text); display: flex; align-items: center; gap: 0.55rem; }
+    .log-date-title::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--primary); box-shadow: 0 0 0 4px var(--primary-soft); }
+    .log-meta-badges { display: flex; flex-wrap: wrap; gap: 0.4rem; font-size: 0.75rem; font-weight: 600; }
+    .badge { padding: 0.3rem 0.65rem; background: var(--card); border: 1px solid var(--border); border-radius: 999px; color: var(--muted); font-variant-numeric: tabular-nums; }
+    .log-section-body { padding: 1.25rem; }
+    .sub-heading { font-size: 0.85rem; font-weight: 700; color: var(--text); margin-bottom: 0.6rem; margin-top: 1.25rem; display: flex; align-items: center; gap: 0.5rem; }
+    .sub-heading:first-child { margin-top: 0; }
+    .inner-table { width: 100%; border-collapse: collapse; font-size: 0.82rem; margin-bottom: 0.5rem; }
+    .inner-table th { background: var(--bg-soft); color: var(--muted); padding: 0.55rem 0.75rem; text-align: left; border-bottom: 1px solid var(--border); font-weight: 700; font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.06em; }
+    .inner-table td { padding: 0.6rem 0.75rem; border-bottom: 1px solid var(--border); color: var(--text); }
+    .inner-table tbody tr:hover { background: var(--bg-soft); }
+    .inner-table tr:last-child td { border-bottom: none; }
+    .meal-cell { vertical-align: top; white-space: nowrap; }
+    .meal-total { margin-top: 0.2rem; font-size: 0.68rem; font-weight: 600; color: var(--muted); }
+    .meal-table .num { text-align: right; white-space: nowrap; }
+    .meal-total-row td { background: var(--bg-soft); font-weight: 700; }
+    .notes-box { background: var(--bg-soft); padding: 1rem; border-radius: var(--radius-sm); border: 1px solid var(--border); font-size: 0.85rem; color: var(--text); line-height: 1.5; margin-top: 0.35rem; white-space: pre-wrap; }
+    .back-nav { display: inline-flex; align-items: center; gap: 0.45rem; margin-bottom: 1.25rem; color: var(--muted); text-decoration: none; font-weight: 600; font-size: 0.85rem; transition: color 0.2s, transform 0.2s; }
+    .back-nav:hover { color: var(--primary); transform: translateX(-2px); }
+    .empty-logs { text-align: center; color: var(--muted); padding: 3rem 1rem; }
   </style>
 </head>
 <body>
-  <header>
-    <div class="container">
-      <div class="header-brand">
-        <div class="header-icon">
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
-        </div>
-        <div>
-          <h1><span class="brand">FitTrack</span> Logs</h1>
-          <p>Detailed Tabular Breakdown of Daily Entries</p>
-        </div>
-      </div>
-      <button class="theme-toggle" id="theme-toggle-btn" onclick="toggleTheme()">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg> Dark Mode
-      </button>
+  <header><div class="container"><div class="header-brand"><div class="header-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg></div><div><h1><span class="brand">FitTrack</span> Logs</h1><p>Detailed Tabular Breakdown</p></div></div><button class="theme-toggle" id="theme-toggle-btn" onclick="toggleTheme()">🌙 Dark Mode</button></div></header>
+  <main class="container logs-main">
+    <a href="index.html" class="back-nav">← Back to Dashboard</a>
+    <div class="log-filters">
+      <input type="search" id="log-search" placeholder="Search meals, workouts, notes…" aria-label="Search logs">
+      <select id="log-month" aria-label="Filter by month"></select>
+      <span class="log-count" id="log-count"></span>
     </div>
-  </header>
-
-  <main class="container">
-    <a href="index.html" class="back-nav">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
-      Back to Dashboard
-    </a>
-
-    <div id="logs-container">
-      <p style="text-align: center; color: var(--muted); padding: 3rem;">Loading tabular logs...</p>
-    </div>
+    <div id="logs-container"><p class="empty-logs">Loading logs...</p></div>
   </main>
-
   <script>
+    let allLogs = [];
+
     async function loadLogs() {
       try {
-        const res = await fetch('logs.json');
-        if (!res.ok) throw new Error('Failed to load logs');
-        const logs = await res.json();
-        const container = document.getElementById('logs-container');
-        
-        if (!logs || logs.length === 0) {
-          container.innerHTML = '<p style="text-align: center; color: var(--muted); padding: 3rem;">No logs found. Run update script.</p>';
-          return;
-        }
+        const res = await fetch('data.json');
+        const data = await res.json();
+        allLogs = Array.isArray(data) ? data : [];
+      } catch (e) {
+        allLogs = [];
+      }
+      buildMonthFilter();
+      applyFilters();
+    }
 
-        container.innerHTML = logs.map(log => {
-          const mealsHtml = log.meals && log.meals.length > 0 ? `
-            <div class="sub-heading">🥗 Calories & Meals Breakdown</div>
-            <table class="inner-table">
-              <thead>
-                <tr>
-                  <th>Meal Category</th>
-                  <th>Food / Item Description</th>
-                  <th>Portion / Qty</th>
-                  <th>Calories</th>
-                </tr>
-              </thead>
-              <tbody>
-                ${log.meals.map(m => `
-                  <tr>
-                    <td><strong>${m.category}</strong></td>
-                    <td>${m.food.replace(/<br>/g, '<br>')}</td>
-                    <td>${m.portion.replace(/<br>/g, '<br>')}</td>
-                    <td>${m.calories}</td>
-                  </tr>
-                `).join('')}
-                <tr style="background: var(--background); font-weight: bold;">
-                  <td colspan="3" style="text-align: right;">Total Calories:</td>
-                  <td>${log.calories ? log.calories.toLocaleString() + ' kcal' : '—'}</td>
-                </tr>
-              </tbody>
-            </table>
-          ` : '';
+    function buildMonthFilter() {
+      const select = document.getElementById('log-month');
+      const months = [...new Set(allLogs.map(l => (l.date || '').slice(0, 7)).filter(Boolean))];
+      select.innerHTML = '<option value="">All months</option>' +
+        months.map(m => `<option value="${m}">${monthLabel(m)}</option>`).join('');
+    }
 
-          const activitiesHtml = log.activities && log.activities.length > 0 ? `
-            <div class="sub-heading">🏃 Steps & Activity</div>
-            <table class="inner-table">
-              <thead>
-                <tr>
-                  <th>Metric</th>
-                  <th>Achieved</th>
-                  <th>Target / Goal</th>
-                  <th>Details</th>
-                </tr>
-              </thead>
-              <tbody>
-                ${log.activities.map(a => `
-                  <tr>
-                    <td><strong>${a.metric}</strong></td>
-                    <td>${a.achieved}</td>
-                    <td>${a.target}</td>
-                    <td>${a.details}</td>
-                  </tr>
-                `).join('')}
-              </tbody>
-            </table>
-          ` : '';
+    function monthLabel(m) {
+      const [y, mo] = m.split('-');
+      return new Date(Number(y), Number(mo) - 1, 1).toLocaleString(undefined, { month: 'long', year: 'numeric' });
+    }
 
-          const workoutsHtml = log.workouts && log.workouts.length > 0 ? `
-            <div class="sub-heading">🏋️ Workouts</div>
-            <table class="inner-table">
-              <thead>
-                <tr>
-                  <th>Exercise / Activity</th>
-                  <th>Duration</th>
-                  <th>Intensity / Sets</th>
-                  <th>Calories Burned</th>
-                </tr>
-              </thead>
-              <tbody>
-                ${log.workouts.map(w => `
-                  <tr>
-                    <td><strong>${w.exercise}</strong></td>
-                    <td>${w.duration} min</td>
-                    <td>${w.intensity}</td>
-                    <td>${w.calories} kcal</td>
-                  </tr>
-                `).join('')}
-              </tbody>
-            </table>
-          ` : '';
+    function applyFilters() {
+      const query = document.getElementById('log-search').value.trim().toLowerCase();
+      const month = document.getElementById('log-month').value;
+      const filtered = allLogs.filter(log => {
+        if (month && !(log.date || '').startsWith(month)) return false;
+        return !query || searchText(log).includes(query);
+      });
+      renderLogs(filtered);
+      document.getElementById('log-count').textContent = `${filtered.length} of ${allLogs.length} logs`;
+    }
 
-          return `
-            <div class="log-card">
-              <div class="log-header">
-                <div class="log-date-title">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
-                  ${log.date}
-                </div>
-                <div class="log-meta-badges">
-                  <span class="badge">⚖️ Weight: <strong>${log.weight} kg</strong></span>
-                  <span class="badge">🔥 Calories: <strong>${log.calories} kcal</strong></span>
-                  <span class="badge">🥩 Protein: <strong>${log.protein}g</strong></span>
-                  <span class="badge">👟 Steps: <strong>${log.steps ? log.steps.toLocaleString() : '—'}</strong></span>
-                </div>
-              </div>
-              <div class="log-section-body">
-                ${mealsHtml}
-                ${activitiesHtml}
-                ${workoutsHtml}
-                <div class="sub-heading">📝 Notes & Reflections</div>
-                <div class="notes-box">${escapeHtml(log.notes)}</div>
+    function searchText(log) {
+      const parts = [log.date, log.notes];
+      (log.meals || []).forEach(m => {
+        parts.push(m.category);
+        (m.items || []).forEach(it => parts.push(it.food, it.portion));
+      });
+      (log.workouts || []).forEach(w => parts.push(w.exercise, w.intensity));
+      (log.activities || []).forEach(a => parts.push(a.metric, a.details));
+      return parts.join(' ').toLowerCase();
+    }
+
+    function renderLogs(logs) {
+      const container = document.getElementById('logs-container');
+      if (!logs.length) {
+        container.innerHTML = '<p class="empty-logs">No logs match this filter.</p>';
+        return;
+      }
+
+      container.innerHTML = logs.map(log => {
+        const mealRows = (log.meals || []).map(m => {
+          const items = m.items && m.items.length ? m.items : [{ food: '—', portion: '', calories: 0, protein: 0 }];
+          return items.map((it, i) => `
+            <tr>
+              ${i === 0 ? `<td rowspan="${items.length}" class="meal-cell"><strong>${esc(m.category)}</strong><div class="meal-total">${(m.calories ?? 0).toLocaleString()} kcal · ${m.protein ?? 0} g</div></td>` : ''}
+              <td>${esc(it.food)}</td>
+              <td>${esc(it.portion) || '—'}</td>
+              <td class="num">${it.calories ? `${it.calories} kcal` : '—'}</td>
+              <td class="num">${it.protein ? `${it.protein} g` : '—'}</td>
+            </tr>`).join('');
+        }).join('');
+        const mealsHtml = log.meals && log.meals.length ? `
+          <div class="sub-heading">🥗 Calories & Meals Breakdown</div>
+          <table class="inner-table meal-table">
+            <thead><tr><th>Meal</th><th>Food</th><th>Portion</th><th class="num">Calories</th><th class="num">Protein</th></tr></thead>
+            <tbody>
+              ${mealRows}
+              <tr class="meal-total-row"><td colspan="3">Daily total</td><td class="num">${(log.calories ?? 0).toLocaleString()} kcal</td><td class="num">${log.protein ?? 0} g</td></tr>
+            </tbody>
+          </table>` : '';
+
+        const activitiesHtml = log.activities && log.activities.length ? `
+          <div class="sub-heading">🏃 Steps & Activity</div>
+          <table class="inner-table">
+            <thead><tr><th>Metric</th><th>Achieved</th><th>Target</th><th>Details</th></tr></thead>
+            <tbody>${log.activities.map(a => `<tr><td><strong>${esc(a.metric)}</strong></td><td>${esc(a.achieved)}</td><td>${esc(a.target)}</td><td>${esc(a.details)}</td></tr>`).join('')}</tbody>
+          </table>` : '';
+
+        const workoutsHtml = log.workouts && log.workouts.length ? `
+          <div class="sub-heading">🏋️ Workouts</div>
+          <table class="inner-table">
+            <thead><tr><th>Exercise</th><th>Duration</th><th>Intensity</th><th>Burned</th></tr></thead>
+            <tbody>${log.workouts.map(w => `<tr><td><strong>${esc(w.exercise)}</strong></td><td>${esc(w.duration)}</td><td>${esc(w.intensity)}</td><td>${esc(w.calories)} kcal</td></tr>`).join('')}</tbody>
+          </table>` : '';
+
+        const bodyRows = [
+          ['Weight', log.weight ? `${log.weight} kg` : ''],
+          ['Body fat', log.bodyFat ? `${log.bodyFat}%` : ''],
+          ['Waist', log.waist ? `${log.waist} cm` : ''],
+          ['Sleep', log.sleepHours ? `${log.sleepHours} h` : ''],
+          ['Resting HR', log.restingHr ? `${log.restingHr} bpm` : '']
+        ].filter(([, value]) => value);
+        const bodyHtml = bodyRows.length ? `
+          <div class="sub-heading">🫀 Body & Recovery</div>
+          <table class="inner-table">
+            <thead><tr><th>Metric</th><th>Value</th></tr></thead>
+            <tbody>${bodyRows.map(([label, value]) => `<tr><td><strong>${label}</strong></td><td>${value}</td></tr>`).join('')}</tbody>
+          </table>` : '';
+
+        return `
+          <div class="log-card">
+            <div class="log-header">
+              <div class="log-date-title">${esc(log.date)}</div>
+              <div class="log-meta-badges">
+                <span class="badge">⚖️ ${log.weight ? `${log.weight}kg` : '—'}</span>
+                <span class="badge">🔥 ${(log.calories ?? 0).toLocaleString()} / ${(log.caloriesTarget ?? 0).toLocaleString()} kcal</span>
+                <span class="badge">🥩 ${a(log.protein)} / ${a(log.proteinTarget)}g</span>
+                <span class="badge">🍞 ${a(log.carbs)} / ${a(log.carbsTarget)}g</span>
+                <span class="badge">🥑 ${a(log.fat)} / ${a(log.fatTarget)}g</span>
+                <span class="badge">💧 ${a(log.water)} / ${a(log.waterTarget)}L</span>
+                <span class="badge">👟 ${(log.steps ?? 0).toLocaleString()} / ${(log.stepsGoal ?? 0).toLocaleString()}</span>
               </div>
             </div>
-          `;
-        }).join('');
-      } catch (e) {
-        document.getElementById('logs-container').innerHTML = `<p style="text-align: center; color: #ef4444; padding: 3rem;">Error: ${e.message}</p>`;
-      }
+            <div class="log-section-body">${bodyHtml}${mealsHtml}${activitiesHtml}${workoutsHtml}<div class="sub-heading">📝 Notes</div><div class="notes-box">${esc(log.notes)}</div></div>
+          </div>`;
+      }).join('');
     }
 
-    function escapeHtml(text) {
-      const div = document.createElement('div');
-      div.textContent = text;
-      return div.innerHTML;
-    }
+    function esc(t) { const d = document.createElement('div'); d.textContent = t ?? ''; return d.innerHTML; }
+    function a(v, unit = '') { const n = Number(v); return n > 0 ? `${n}${unit}` : 'Not logged'; }
 
-    function initTheme() {
-      const savedTheme = localStorage.getItem('theme') || 'light';
-      document.documentElement.setAttribute('data-theme', savedTheme);
-      updateThemeButton(savedTheme);
-    }
-
-    function toggleTheme() {
-      const current = document.documentElement.getAttribute('data-theme') || 'light';
-      const next = current === 'light' ? 'dark' : 'light';
-      document.documentElement.setAttribute('data-theme', next);
-      localStorage.setItem('theme', next);
-      updateThemeButton(next);
-    }
-
-    function updateThemeButton(theme) {
-      const btn = document.getElementById('theme-toggle-btn');
-      if (btn) {
-        btn.innerHTML = theme === 'dark' 
-          ? '<svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"currentColor\"><path d=\"M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z\"/></svg> Light Mode'
-          : '<svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"currentColor\"><path d=\"M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z\"/></svg> Dark Mode';
-      }
-    }
-
+    function initTheme() { const t = localStorage.getItem('theme') || 'light'; document.documentElement.setAttribute('data-theme', t); updateThemeButton(t); }
+    function toggleTheme() { const n = document.documentElement.getAttribute('data-theme') === 'light' ? 'dark' : 'light'; document.documentElement.setAttribute('data-theme', n); localStorage.setItem('theme', n); updateThemeButton(n); }
+    function updateThemeButton(t) { const btn = document.getElementById('theme-toggle-btn'); if (btn) btn.innerHTML = t === 'dark' ? '☀️ Light' : '🌙 Dark'; }
     document.addEventListener('DOMContentLoaded', () => {
       initTheme();
       loadLogs();
+      document.getElementById('log-search').addEventListener('input', applyFilters);
+      document.getElementById('log-month').addEventListener('change', applyFilters);
     });
   </script>
 </body>

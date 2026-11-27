@@ -1,91 +1,108 @@
 # Graph Report - site-hfitness  (2026-11-27)
 
 ## Corpus Check
-- 9 files · ~5,291 words
+- 12 files · ~12,176 words
 - Verdict: corpus is large enough that graph structure adds value.
-- Unclassified: 2 file(s) not represented in the graph (top: (none) 1, .css 1)
+- Unclassified: 3 file(s) not represented in the graph (top: .example 1, (none) 1, .css 1)
 
 ## Summary
-- 63 nodes · 72 edges · 11 communities (9 shown, 2 thin omitted)
-- Extraction: 100% EXTRACTED · 0% INFERRED · 0% AMBIGUOUS
+- 161 nodes · 226 edges · 15 communities (13 shown, 2 thin omitted)
+- Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 3 edges (avg confidence: 0.88)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `d0eed4ff`
+- Built from commit: `b5c664b8`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
 ## Community Hubs (Navigation)
-- Daily Fitness Log — 2026-11-27
-- Daily Fitness Log — {{DATE}}
+- Telegram Daily Check-In Agent — Redesign Document
+- 2026-11-27.yaml
 - scripts.js
 - AGENTS.md
-- renderMultiChart
-- setDashboardTimeframe
-- renderMultiChart
-- update_data.py
+- UI Review — FitTrack Dashboard
+- renderAdherenceChart
+- build.py
 - deploy.yml
-- steps
+- workouts
 - FitTrack 🏋️‍♂️📊
+- renderAll
+- 5. Interaction design
+- setGlobalTimeframe
+- daysAgo
 
 ## God Nodes (most connected - your core abstractions)
-1. `Daily Fitness Log — {{DATE}}` - 6 edges
-2. `setGlobalTimeframe()` - 6 edges
-3. `renderMultiChart()` - 6 edges
-4. `Daily Fitness Log — 2026-11-27` - 6 edges
-5. `generate()` - 5 edges
-6. `FitTrack 🏋️‍♂️📊` - 5 edges
-7. `steps` - 5 edges
-8. `parse_markdown()` - 3 edges
-9. `toggleTheme()` - 3 edges
-10. `updateThemeButton()` - 3 edges
+1. `Telegram Daily Check-In Agent — Redesign Document` - 14 edges
+2. `renderAll()` - 12 edges
+3. `setText()` - 8 edges
+4. `renderAdherenceChart()` - 8 edges
+5. `renderMultiChart()` - 8 edges
+6. `5. Interaction design` - 7 edges
+7. `daysAgo()` - 7 edges
+8. `recentEntries()` - 7 edges
+9. `setGlobalTimeframe()` - 7 edges
+10. `main()` - 7 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `toggleTheme()` --calls--> `renderMultiChart()`  [EXTRACTED]
-  scripts.js → scripts.js  _Bridges community 4 → community 6_
-- `setGlobalTimeframe()` --calls--> `renderMultiChart()`  [EXTRACTED]
-  scripts.js → scripts.js  _Bridges community 5 → community 6_
+- `☁️ Deployment` --references--> `main()`  [INFERRED]
+  README.md → build.py
 
 ## Import Cycles
 - None detected.
 
-## Communities (11 total, 2 thin omitted)
+## Communities (15 total, 2 thin omitted)
 
-### Community 0 - "Daily Fitness Log — 2026-11-27"
-Cohesion: 0.29
-Nodes (6): 🥗 Calories & Meals (Itemized Breakdown), Daily Fitness Log — 2026-11-27, 📝 Notes & Reflections, 📷 Progress & Food Photos, 🏃 Steps & Activity, 🏋️ Workouts
+### Community 0 - "Telegram Daily Check-In Agent — Redesign Document"
+Cohesion: 0.09
+Nodes (23): 10. Failure modes, 11. Phased plan, 12. Non-goals, 13. Decisions needed, 1. Goal, 2.1 Done in Phase 0, 2. Current architecture (as-is), 3. Target architecture (to-be) (+15 more)
 
-### Community 1 - "Daily Fitness Log — {{DATE}}"
-Cohesion: 0.29
-Nodes (6): 🥗 Calories & Meals (Itemized Breakdown), Daily Fitness Log — {{DATE}}, 📝 Notes & Reflections, 📷 Progress & Food Photos, 🏃 Steps & Activity, 🏋️ Workouts
+### Community 1 - "2026-11-27.yaml"
+Cohesion: 0.07
+Nodes (26): activities, achieved, metric, target, body_fat, calories, calories_target, carbs (+18 more)
 
 ### Community 2 - "scripts.js"
-Cohesion: 0.29
-Nodes (5): activeGraphData, chartPointCache, masterGraphHistory, seriesVisibility, timeframesData
+Cohesion: 0.14
+Nodes (11): activeData, activeGraphData, adherencePointCache, adherenceVisibility, chartPointCache, esc(), masterGraphHistory, positive() (+3 more)
 
-### Community 4 - "renderMultiChart"
-Cohesion: 0.67
-Nodes (3): initTheme(), toggleTheme(), updateThemeButton()
+### Community 5 - "UI Review — FitTrack Dashboard"
+Cohesion: 0.33
+Nodes (5): P0 — correctness (fix first), P1 — chart and layout, P2 — metrics to add, Suggested order, UI Review — FitTrack Dashboard
 
-### Community 5 - "setDashboardTimeframe"
-Cohesion: 0.40
-Nodes (5): renderCalories(), renderMacros(), renderSteps(), renderWorkouts(), setGlobalTimeframe()
+### Community 6 - "renderAdherenceChart"
+Cohesion: 0.25
+Nodes (11): cssVar(), drawXLabels(), emptyChart(), initTheme(), prepCanvas(), renderAdherenceChart(), renderMultiChart(), toggleAdherence() (+3 more)
 
-### Community 6 - "renderMultiChart"
-Cohesion: 0.50
-Nodes (4): applyCustomRange(), loadMarkdownData(), renderMultiChart(), toggleSeries()
+### Community 7 - "build.py"
+Cohesion: 0.21
+Nodes (9): compute_profile(), int_or_zero(), load_profile(), main(), meal_items(), number(), parse(), sum_meals() (+1 more)
 
 ### Community 8 - "deploy.yml"
-Cohesion: 0.25
-Nodes (7): runs-on, jobs, build, name, on, push, branches
+Cohesion: 0.13
+Nodes (14): runs-on, steps, jobs, build, name, on, push, branches (+6 more)
 
-### Community 9 - "steps"
-Cohesion: 0.33
-Nodes (6): steps, name, run, uses, with, python-version
+### Community 9 - "workouts"
+Cohesion: 0.40
+Nodes (5): workouts, calories, duration, exercise, intensity
 
 ### Community 10 - "FitTrack 🏋️‍♂️📊"
-Cohesion: 0.25
-Nodes (7): 1. Prerequisites, 2. Run Locally, FitTrack 🏋️‍♂️📊, 🚀 Getting Started & Local Development, 📝 How to Add & Update Daily Logs, 🌟 Key Features, 📂 Project Structure
+Cohesion: 0.18
+Nodes (9): 📝 Add a daily log, ☁️ Deployment, 🌟 Features, FitTrack 🏋️‍♂️📊, 📂 Project structure, 🚀 Run locally, Telegram bot (via n8n), 🤖 Telegram check-in (planned) (+1 more)
+
+### Community 11 - "renderAll"
+Cohesion: 0.40
+Nodes (10): avg(), latestValue(), recentEntries(), renderAll(), renderBody(), renderCalories(), renderMacros(), renderSteps() (+2 more)
+
+### Community 12 - "5. Interaction design"
+Cohesion: 0.29
+Nodes (7): 5.1 Proactive prompts (via n8n), 5.2 Wizard steps, 5.3 Commands, 5.4 Rules, 5.5 Meal photo intake (Phase 2, via n8n), 5.6 Missed prompts / silent days, 5. Interaction design
+
+### Community 13 - "setGlobalTimeframe"
+Cohesion: 0.40
+Nodes (6): applyCustomRange(), emptyView(), loadData(), localDate(), setGlobalTimeframe(), summarize()
+
+### Community 14 - "daysAgo"
+Cohesion: 0.60
+Nodes (5): daysAgo(), logStreak(), renderAdherence(), stepStreak(), waterStreak()
 
 ## Knowledge Gaps
 - **2 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
@@ -93,7 +110,15 @@ Nodes (7): 1. Prerequisites, 2. Run Locally, FitTrack 🏋️‍♂️📊, 🚀
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `steps` connect `steps` to `deploy.yml`?**
-  _High betweenness centrality (0.026) - this node is a cross-community bridge._
-- **Why does `build` connect `deploy.yml` to `steps`?**
-  _High betweenness centrality (0.025) - this node is a cross-community bridge._
+- **Why does `Telegram Daily Check-In Agent — Redesign Document` connect `Telegram Daily Check-In Agent — Redesign Document` to `FitTrack 🏋️‍♂️📊`, `5. Interaction design`?**
+  _High betweenness centrality (0.092) - this node is a cross-community bridge._
+- **Should `Telegram Daily Check-In Agent — Redesign Document` be split into smaller, more focused modules?**
+  _Cohesion score 0.08695652173913043 - nodes in this community are weakly interconnected._
+- **Why does `☁️ Deployment` connect `FitTrack 🏋️‍♂️📊` to `build.py`?**
+  _High betweenness centrality (0.053) - this node is a cross-community bridge._
+- **Should `2026-11-27.yaml` be split into smaller, more focused modules?**
+  _Cohesion score 0.07407407407407407 - nodes in this community are weakly interconnected._
+- **Should `scripts.js` be split into smaller, more focused modules?**
+  _Cohesion score 0.14285714285714285 - nodes in this community are weakly interconnected._
+- **Should `deploy.yml` be split into smaller, more focused modules?**
+  _Cohesion score 0.13333333333333333 - nodes in this community are weakly interconnected._

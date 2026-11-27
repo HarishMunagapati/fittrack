@@ -1,0 +1,16 @@
+{
+  "height_cm": 175.0,
+  "age": 30,
+  "sex": "male",
+  "activity_level": "moderate",
+  "tdee": 2620,
+  "protein_target": 133,
+  "water_target": 2.6,
+  "carbs_target": 358,
+  "fat_target": 73,
+  "latest_weight": 74.0,
+  "bmi": 24.2,
+  "healthy_weight_min": 56.7,
+  "healthy_weight_max": 76.3,
+  "ideal_weight": 70.5
+}

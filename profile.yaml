@@ -1,0 +1,6 @@
+# Profile used to compute TDEE, macro targets, BMI, and healthy weight range.
+# Edit these values to match you; rebuild with `python3 build.py`.
+height_cm: 175
+age: 30
+sex: male                  # male | female
+activity_level: moderate   # sedentary | light | moderate | active | very_active

@@ -1,98 +1,121 @@
 # FitTrack 🏋️‍♂️📊
 
-FitTrack is a lightweight, static fitness and nutrition tracking dashboard designed around a **Local-First Markdown Workflow**. It provides sleek multi-metric performance analytics, dynamic time range filters, light/dark mode persistence, and a dedicated chronological daily logs viewer without requiring heavy frameworks or complex backend servers.
+A lightweight, static fitness and nutrition dashboard built on a **local-first YAML workflow**. One small YAML file per day is the source of truth; `build.py` turns it into `data.json` and `profile.json`, which the dashboard and logs page read. No frameworks, no backend, no database.
 
 ---
 
-## 🌟 Key Features
+## 🌟 Features
 
-1. **Markdown-First Workflow:**
-   - Log your daily calories, itemized meals, macros, steps, workouts, and weights directly in structured Markdown files (`year/MMM/DD/YYYY-MM-DD.md`).
-   - No interactive input forms on the dashboard—data is cleanly driven by your manual markdown logs.
-
-2. **Dedicated Daily Logs Viewer (`logs.html`):**
-   - A dedicated chronological page to review all past daily markdown entries in a clean code-styled layout.
-
-3. **Consolidated Unified Toolbar (`index.html`):**
-   - Switch between **Today**, **This Week**, **This Month**, **All Time**, or pick a **Custom Date Range** using an inline calendar picker.
-   - Instantly updates both the dashboard metric cards (Calories, Nutrition/Macros, Steps & Workouts) and the analytics charts simultaneously.
-
-4. **Multi-Metric Performance Analytics Canvas:**
-   - Dual-axis custom HTML5 Canvas chart tracking **Weight**, **Calories**, and **Protein** (Achieved vs Target).
-   - Interactive series toggles to show/hide specific metrics.
-   - Hover tooltips showing exact values and dates.
-
-5. **Automated Build & Deployment:**
-   - Includes a Python data extraction script (`update_data.py`) that parses markdown files into structured JSON bridges (`data.json` and `logs.json`).
-   - GitHub Actions workflow (`.github/workflows/deploy.yml`) automatically builds and commits updated data on every `git push`.
+- **Per-day YAML logs:** `logs/YYYY-MM-DD.yaml` holds weight, calories, macros, water, steps, body metrics, sleep, workouts, and notes.
+- **Profile-driven targets:** `profile.yaml` supplies height, age, sex, and activity level; `build.py` computes TDEE, protein/carbs/fat/water targets, BMI, and the healthy weight range into `profile.json`.
+- **Dashboard (`index.html`):** cards for calories (achieved, target, difference, net after workouts), macros with % of target and 7-day average, steps/workouts, body trends, adherence, streaks, and the last 7 days. One global time range (Today / Week / Month / All Time / custom dates).
+- **Daily logs (`logs.html`):** every entry rendered as tables with a month filter and full-text search.
+- **Two analytics charts:** weight + calories on separate axes, and protein/water/steps as % of target, each with series toggles and hover tooltips.
+- **Light/dark mode** persisted in `localStorage`.
+- **Automated build:** GitHub Actions rebuilds `data.json` and `profile.json` whenever `logs/` or `profile.yaml` changes.
 
 ---
 
-## 📂 Project Structure
+## 📂 Project structure
 
 ```text
 site-hfitness/
-├── 2026/
-│   └── Nov/
-│       └── 27/
-│           ├── user-img/          # Folder for progress and meal photos
-│           └── 2026-11-27.md      # Daily markdown log
-├── .github/
-│   └── workflows/
-│       └── deploy.yml             # GitHub Actions auto-build workflow
-├── data.json                      # Parsed analytics bridge for charts
-├── logs.json                      # Parsed chronological log bridge
-├── index.html                     # Main dashboard view
-├── logs.html                      # Dedicated daily logs viewer page
-├── styles.css                     # Theme-aware CSS styles & variables
-├── scripts.js                     # Dashboard logic, charts, and data loading
-├── template.md                    # Template for new daily logs
-└── update_data.py                 # Markdown-to-JSON extraction script
+├── logs/
+│   └── 2026-11-27.yaml        # source of truth (one file per day)
+├── media/
+│   └── 2026-11-27/            # optional photos for that day
+├── profile.yaml               # height, age, sex, activity level
+├── build.py                   # logs/*.yaml + profile.yaml → data.json + profile.json
+├── data.json                  # build artifact read by the site
+├── profile.json               # computed TDEE, targets, BMI, healthy range
+├── index.html                 # dashboard
+├── logs.html                  # tabular daily logs with filter/search
+├── styles.css                 # theme-aware styles
+├── scripts.js                 # dashboard logic and charts
+├── docs/
+│   ├── telegram-agent-redesign.md
+│   └── ui-review.md
+└── .github/workflows/deploy.yml
 ```
 
 ---
 
-## 🚀 Getting Started & Local Development
-
-### 1. Prerequisites
-- Python 3.x installed on your machine.
-- A modern web browser.
-
-### 2. Run Locally
-Clone the repository and spin up a lightweight local HTTP server:
+## 🚀 Run locally
 
 ```bash
+pip install -r requirements.txt
+python3 build.py
 python3 -m http.server 8081
 ```
 
-Then open your browser and navigate to:
-- **Dashboard:** [http://localhost:8081/index.html](http://localhost:8081/index.html)
-- **Daily Logs:** [http://localhost:8081/logs.html](http://localhost:8081/logs.html)
+### Telegram bot (via n8n)
+
+The check-in bot runs as **n8n workflows** (Telegram trigger / cron + LLM vision for meal photos), not as Python.
+
+```bash
+# on the always-on host
+docker run ... n8n
+# or: n8n start
+```
+
+- n8n workflow: `fittrack` (single workflow — cron meal prompts, water reminder, Telegram → LLM → log writer, writer commits to git on every update), exported as JSON in `n8n/workflows/fittrack.json`.
+- Log writer webhook: `POST /write-log` on the host writes `logs/YYYY-MM-DD.yaml`, then runs `python3 build.py` and commits.
+- Env: `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, `CHECKIN_TIME`, `TZ`, `REPO_DIR`, `DRY_RUN`.
+
+See [`docs/telegram-agent-redesign.md`](docs/telegram-agent-redesign.md) for the full n8n-based design.
+
+- Dashboard: <http://localhost:8081/index.html>
+- Daily logs: <http://localhost:8081/logs.html>
+
+`build.py` validates every file and exits non-zero without touching `data.json` or `profile.json` if something is wrong.
 
 ---
 
-## 📝 How to Add & Update Daily Logs
+## 📝 Add a daily log
 
-1. **Create a New Daily Log:**
-   Copy the `template.md` file into your folder structure following the `YYYY/MMM/DD/` convention (e.g., `2026/Nov/28/2026-11-28.md`).
+1. Copy `logs/2026-11-27.yaml` to `logs/YYYY-MM-DD.yaml` (the filename must match `date`).
+2. Fill in what you tracked. Omitted fields default to `0` / the computed targets.
+3. Run `python3 build.py`.
+4. Commit and push `logs/`, `media/`, `data.json`, and `profile.json`.
 
-2. **Fill in Your Data:**
-   Follow the format in `2026-11-27.md`:
-   - Set the date and weight in the frontmatter.
-   - Itemize your meals in the calorie breakdown table.
-   - Record your steps and workouts.
+### YAML fields
 
-3. **Regenerate JSON Data Bridges:**
-   After writing or editing your markdown files, run the extraction script locally to update the JSON bridges:
-   ```bash
-   python3 update_data.py
-   ```
+| Field | Type | Default |
+|---|---|---|
+| `date` | `YYYY-MM-DD` | required, must match filename |
+| `weight` | kg | `0` (not logged) |
+| `water` / `water_target` | litres | `0` / computed from weight |
+| `calories` / `calories_target` | kcal | sum of meals / computed TDEE |
+| `protein` / `protein_target` | g | sum of meals / computed |
+| `carbs` / `carbs_target` | g | `0` / computed |
+| `fat` / `fat_target` | g | `0` / computed |
+| `steps` / `steps_goal` | count | `0` / `10000` |
+| `body_fat` | percent | `0` (not logged) |
+| `waist` | cm | `0` (not logged) |
+| `sleep_hours` | hours | `0` (not logged) |
+| `resting_hr` | bpm | `0` (not logged) |
+| `meals` | list of `{category, items[{food, portion, calories, protein}], calories, protein}` | `[]` |
+| `activities` | list of `{metric, achieved, target, details}` | generated Steps row |
+| `workouts` | list of `{exercise, duration, intensity, calories}` | `[]` |
+| `notes` | text | `""` |
 
-4. **Push to GitHub:**
-   Commit your changes and push to your repository:
-   ```bash
-   git add .
-   git commit -m "feat: add daily log for Nov 28"
-   git push
-   ```
-   *Note: The GitHub Actions workflow will automatically run `update_data.py` on push, ensuring your deployed site is always up-to-date.*
+Edit `profile.yaml` to change the computed targets:
+
+```yaml
+height_cm: 175
+age: 30
+sex: male                  # male | female
+activity_level: moderate   # sedentary | light | moderate | active | very_active
+```
+
+---
+
+## ☁️ Deployment
+
+Push to `main`. `.github/workflows/deploy.yml` runs `build.py` and commits the regenerated `data.json` and `profile.json` with `[skip ci]`. Serve the repository root as a static site.
+
+---
+
+## 🤖 Telegram check-in (planned)
+
+See [`docs/telegram-agent-redesign.md`](docs/telegram-agent-redesign.md) for the bot design that will write these YAML files for you.

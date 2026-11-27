@@ -1,13 +1,17 @@
 {
-  "0": "Daily Fitness Log — 2026-11-27",
-  "1": "Daily Fitness Log — {{DATE}}",
+  "0": "Telegram Daily Check-In Agent — Redesign Document",
+  "1": "2026-11-27.yaml",
   "2": "scripts.js",
   "3": "AGENTS.md",
-  "4": "renderMultiChart",
-  "5": "setDashboardTimeframe",
-  "6": "renderMultiChart",
-  "7": "update_data.py",
+  "4": "DEFAULT_TYPE",
+  "5": "UI Review — FitTrack Dashboard",
+  "6": "renderAdherenceChart",
+  "7": "build.py",
   "8": "deploy.yml",
-  "9": "steps",
-  "10": "FitTrack 🏋️‍♂️📊"
+  "9": "workouts",
+  "10": "FitTrack 🏋️‍♂️📊",
+  "11": "renderAll",
+  "12": "5. Interaction design",
+  "13": "setGlobalTimeframe",
+  "14": "daysAgo"
 }
