@@ -6,37 +6,92 @@
   <title>Daily Fitness Logs - FitTrack</title>
   <link rel="stylesheet" href="styles.css">
   <style>
-    .log-entry {
+    .log-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
       margin-bottom: 2rem;
-      padding-bottom: 2rem;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+    .log-header {
+      background: var(--background);
+      padding: 1.25rem 1.5rem;
       border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
     }
-    .log-entry:last-child {
-      border-bottom: none;
-    }
-    .log-date {
-      font-size: 1.25rem;
+    .log-date-title {
+      font-size: 1.2rem;
       font-weight: 700;
       color: var(--primary);
-      margin-bottom: 1rem;
       display: flex;
       align-items: center;
       gap: 0.5rem;
     }
-    .log-content {
-      background: var(--background);
-      padding: 1.5rem;
-      border-radius: 12px;
-      font-family: 'Courier New', Courier, monospace;
-      font-size: 0.9rem;
-      line-height: 1.5;
-      white-space: pre-wrap;
-      color: var(--text);
+    .log-meta-badges {
+      display: flex;
+      gap: 1rem;
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+    .badge {
+      padding: 0.25rem 0.6rem;
+      background: var(--card);
       border: 1px solid var(--border);
-      overflow-x: auto;
+      border-radius: 6px;
+      color: var(--text);
+    }
+    .log-section-body {
+      padding: 1.5rem;
+    }
+    .sub-heading {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 0.75rem;
+      margin-top: 1.25rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .inner-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.85rem;
+      margin-bottom: 1rem;
+    }
+    .inner-table th {
+      background: var(--background);
+      color: var(--muted);
+      padding: 0.6rem 0.8rem;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+      font-weight: 600;
+    }
+    .inner-table td {
+      padding: 0.6rem 0.8rem;
+      border-bottom: 1px solid var(--border);
+      color: var(--text);
+    }
+    .inner-table tr:last-child td {
+      border-bottom: none;
+    }
+    .notes-box {
+      background: var(--background);
+      padding: 1rem;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      font-size: 0.85rem;
+      color: var(--text);
+      line-height: 1.4;
+      margin-top: 0.5rem;
     }
     .back-nav {
-      display: flex;
+      display: inline-flex;
       align-items: center;
       gap: 0.5rem;
       margin-bottom: 1.5rem;
@@ -60,7 +115,7 @@
         </div>
         <div>
           <h1><span class="brand">FitTrack</span> Logs</h1>
-          <p>Chronological History of Daily Entries</p>
+          <p>Detailed Tabular Breakdown of Daily Entries</p>
         </div>
       </div>
       <button class="theme-toggle" id="theme-toggle-btn" onclick="toggleTheme()">
@@ -75,11 +130,9 @@
       Back to Dashboard
     </a>
 
-    <section class="card full-width">
-      <div id="logs-container">
-        <p style="text-align: center; color: var(--muted); padding: 2rem;">Loading logs...</p>
-      </div>
-    </section>
+    <div id="logs-container">
+      <p style="text-align: center; color: var(--muted); padding: 3rem;">Loading tabular logs...</p>
+    </div>
   </main>
 
   <script>
@@ -90,22 +143,114 @@
         const logs = await res.json();
         const container = document.getElementById('logs-container');
         
-        if (logs.length === 0) {
-          container.innerHTML = '<p style="text-align: center; color: var(--muted); padding: 2rem;">No logs found. Run the update script to parse your markdown files.</p>';
+        if (!logs || logs.length === 0) {
+          container.innerHTML = '<p style="text-align: center; color: var(--muted); padding: 3rem;">No logs found. Run update script.</p>';
           return;
         }
 
-        container.innerHTML = logs.map(log => `
-          <div class="log-entry">
-            <div class="log-date">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
-              ${log.date}
+        container.innerHTML = logs.map(log => {
+          const mealsHtml = log.meals && log.meals.length > 0 ? `
+            <div class="sub-heading">🥗 Calories & Meals Breakdown</div>
+            <table class="inner-table">
+              <thead>
+                <tr>
+                  <th>Meal Category</th>
+                  <th>Food / Item Description</th>
+                  <th>Portion / Qty</th>
+                  <th>Calories</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${log.meals.map(m => `
+                  <tr>
+                    <td><strong>${m.category}</strong></td>
+                    <td>${m.food.replace(/<br>/g, '<br>')}</td>
+                    <td>${m.portion.replace(/<br>/g, '<br>')}</td>
+                    <td>${m.calories}</td>
+                  </tr>
+                `).join('')}
+                <tr style="background: var(--background); font-weight: bold;">
+                  <td colspan="3" style="text-align: right;">Total Calories:</td>
+                  <td>${log.calories ? log.calories.toLocaleString() + ' kcal' : '—'}</td>
+                </tr>
+              </tbody>
+            </table>
+          ` : '';
+
+          const activitiesHtml = log.activities && log.activities.length > 0 ? `
+            <div class="sub-heading">🏃 Steps & Activity</div>
+            <table class="inner-table">
+              <thead>
+                <tr>
+                  <th>Metric</th>
+                  <th>Achieved</th>
+                  <th>Target / Goal</th>
+                  <th>Details</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${log.activities.map(a => `
+                  <tr>
+                    <td><strong>${a.metric}</strong></td>
+                    <td>${a.achieved}</td>
+                    <td>${a.target}</td>
+                    <td>${a.details}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          ` : '';
+
+          const workoutsHtml = log.workouts && log.workouts.length > 0 ? `
+            <div class="sub-heading">🏋️ Workouts</div>
+            <table class="inner-table">
+              <thead>
+                <tr>
+                  <th>Exercise / Activity</th>
+                  <th>Duration</th>
+                  <th>Intensity / Sets</th>
+                  <th>Calories Burned</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${log.workouts.map(w => `
+                  <tr>
+                    <td><strong>${w.exercise}</strong></td>
+                    <td>${w.duration} min</td>
+                    <td>${w.intensity}</td>
+                    <td>${w.calories} kcal</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          ` : '';
+
+          return `
+            <div class="log-card">
+              <div class="log-header">
+                <div class="log-date-title">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+                  ${log.date}
+                </div>
+                <div class="log-meta-badges">
+                  <span class="badge">⚖️ Weight: <strong>${log.weight} kg</strong></span>
+                  <span class="badge">🔥 Calories: <strong>${log.calories} kcal</strong></span>
+                  <span class="badge">🥩 Protein: <strong>${log.protein}g</strong></span>
+                  <span class="badge">👟 Steps: <strong>${log.steps ? log.steps.toLocaleString() : '—'}</strong></span>
+                </div>
+              </div>
+              <div class="log-section-body">
+                ${mealsHtml}
+                ${activitiesHtml}
+                ${workoutsHtml}
+                <div class="sub-heading">📝 Notes & Reflections</div>
+                <div class="notes-box">${escapeHtml(log.notes)}</div>
+              </div>
             </div>
-            <div class="log-content">${escapeHtml(log.content)}</div>
-          </div>
-        `).join('');
+          `;
+        }).join('');
       } catch (e) {
-        document.getElementById('logs-container').innerHTML = '<p style="text-align: center; color: #ef4444; padding: 2rem;">Error: ' + e.message + '</p>';
+        document.getElementById('logs-container').innerHTML = `<p style="text-align: center; color: #ef4444; padding: 3rem;">Error: ${e.message}</p>`;
       }
     }
 
