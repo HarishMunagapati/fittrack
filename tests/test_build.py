@@ -19,6 +19,13 @@ def test_meal_calories_sum_when_day_total_missing(tmp_path):
     assert entry["calories"] == 350
 
 
+def test_meal_calories_scalar_is_supported(tmp_path):
+    path = _write(tmp_path, "2026-11-27.yaml", "date: 2026-11-27\nmeals:\n  - category: Breakfast\n    items: [Rolled Oats]\n    calories: 450\n")
+    entry, errors = build.parse(path)
+    assert not errors
+    assert entry["calories"] == 450
+
+
 def test_protein_falls_back_to_meal_items(tmp_path):
     path = _write(tmp_path, "2026-11-28.yaml", "date: 2026-11-28\nmeals:\n  - category: Lunch\n    items: [Chicken, Rice]\n    calories: [400, 60]\n    protein: [40, 8]\n")
     entry, errors = build.parse(path)

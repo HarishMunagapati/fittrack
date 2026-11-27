@@ -39,11 +39,17 @@ def int_or_zero(value):
         return 0
 
 
+def as_list(value):
+    if isinstance(value, list):
+        return value
+    return [value] if value else []
+
+
 def meal_items(meal):
     foods = meal.get("items") or []
-    portions = meal.get("portion") or []
-    calories = meal.get("calories") or []
-    protein = meal.get("protein") or []
+    portions = as_list(meal.get("portion"))
+    calories = as_list(meal.get("calories"))
+    protein = as_list(meal.get("protein"))
     return [
         {
             "food": str(food),
@@ -58,7 +64,7 @@ def meal_items(meal):
 def sum_meals(meals):
     total = 0
     for meal in meals or []:
-        for c in meal.get("calories") or []:
+        for c in as_list(meal.get("calories")):
             try:
                 total += int(c)
             except (TypeError, ValueError):
