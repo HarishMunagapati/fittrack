@@ -19,6 +19,16 @@
               "name": "logWriterUrl",
               "value": "http://localhost:5000",
               "type": "string"
+            },
+            {
+              "name": "githubOwner",
+              "value": "REPLACE_WITH_GITHUB_OWNER",
+              "type": "string"
+            },
+            {
+              "name": "githubRepo",
+              "value": "REPLACE_WITH_GITHUB_REPO",
+              "type": "string"
             }
           ]
         }
@@ -55,8 +65,14 @@
     {
       "parameters": {
         "method": "GET",
-        "url": "={ $('Config').first().json.logWriterUrl }/check?category=Breakfast",
-        "options": {}
+        "url": "=/https://raw.githubusercontent.com/{{ $('Config').first().json.githubOwner }}/{{ $('Config').first().json.githubRepo }}/main/logs/{{ $now.format('yyyy-MM-dd') }}.yaml",
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          }
+        }
       },
       "id": "check_breakfast",
       "name": "Check Breakfast Logged",
@@ -72,8 +88,8 @@
         "conditions": {
           "boolean": [
             {
-              "value1": "={{ $json.logged }}",
-              "value2": false
+              "value1": "={ !String($json.data || '').includes('category: Breakfast') }",
+              "value2": true
             }
           ]
         }
@@ -143,8 +159,14 @@
     {
       "parameters": {
         "method": "GET",
-        "url": "={ $('Config').first().json.logWriterUrl }/check?category=Lunch",
-        "options": {}
+        "url": "=/https://raw.githubusercontent.com/{{ $('Config').first().json.githubOwner }}/{{ $('Config').first().json.githubRepo }}/main/logs/{{ $now.format('yyyy-MM-dd') }}.yaml",
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          }
+        }
       },
       "id": "check_lunch",
       "name": "Check Lunch Logged",
@@ -160,8 +182,8 @@
         "conditions": {
           "boolean": [
             {
-              "value1": "={{ $json.logged }}",
-              "value2": false
+              "value1": "={ !String($json.data || '').includes('category: Lunch') }",
+              "value2": true
             }
           ]
         }
@@ -231,8 +253,14 @@
     {
       "parameters": {
         "method": "GET",
-        "url": "={ $('Config').first().json.logWriterUrl }/check?category=Dinner",
-        "options": {}
+        "url": "=/https://raw.githubusercontent.com/{{ $('Config').first().json.githubOwner }}/{{ $('Config').first().json.githubRepo }}/main/logs/{{ $now.format('yyyy-MM-dd') }}.yaml",
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          }
+        }
       },
       "id": "check_dinner",
       "name": "Check Dinner Logged",
@@ -248,8 +276,8 @@
         "conditions": {
           "boolean": [
             {
-              "value1": "={{ $json.logged }}",
-              "value2": false
+              "value1": "={ !String($json.data || '').includes('category: Dinner') }",
+              "value2": true
             }
           ]
         }
