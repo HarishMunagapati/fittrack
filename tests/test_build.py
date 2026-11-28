@@ -128,10 +128,24 @@ class WorkflowTests(unittest.TestCase):
         self.assertEqual(self._targets("Update GitHub File"), ["Fan Out Logged"])
         self.assertEqual(self._targets("Create GitHub File"), ["Fan Out Logged"])
 
-    def test_undo_deletes_the_meal_photo(self):
+    def test_writes_retry_and_create_falls_back_to_edit(self):
+        for name in ("Update GitHub File", "Create GitHub File"):
+            self.assertTrue(self.nodes[name].get("retryOnFail"), name)
+        self.assertEqual(self._targets("Create GitHub File", 1), ["Update GitHub File"])
+
+    def test_undo_deletes_each_meal_photo(self):
         self.assertEqual(self.nodes["Delete Photo"]["parameters"]["operation"], "delete")
-        self.assertEqual(self._targets("Has Photo to Delete?"), ["Delete Photo"])
-        self.assertEqual(self._targets("Delete Photo"), ["Undo Confirmation"])
+        self.assertEqual(self.nodes["Remove Last Meal"]["parameters"]["mode"], "runOnceForAllItems")
+        self.assertCountEqual(
+            self._targets("Has Photo to Delete?"), ["Undo Confirmation", "Delete Photo"]
+        )
+        self.assertEqual(self._targets("Delete Photo"), [])
+
+    def test_abandoned_photos_are_cleaned_up(self):
+        self.assertEqual(self.nodes["Delete Cleanup Photo"]["parameters"]["operation"], "delete")
+        self.assertEqual(self._targets("Is Cleanup Action?"), ["Delete Cleanup Photo"])
+        self.assertEqual(self._targets("Cleanup Expired Photos"), ["Find Expired Photos"])
+        self.assertEqual(self._targets("Find Expired Photos"), ["Delete Expired Photo"])
 
 
 if __name__ == "__main__":

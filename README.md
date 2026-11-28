@@ -61,11 +61,11 @@ docker run ... n8n
 - n8n workflow: `fittrack` (cron meal nudges + Telegram polling listener + LLM vision + GitHub API log writer), exported as JSON in `n8n/workflows/fittrack.json`.
 - Polling, not webhooks: a 1-minute schedule calls Telegram `getUpdates` (offset kept in workflow static data), so it works behind a firewall with no public HTTPS URL.
 - Log writing is serverless: n8n fetches `logs/YYYY-MM-DD.yaml` from GitHub, appends the meal, and commits/pushes through the GitHub API. No host webhook or local git.
-- Every meal from one poll is merged into a **single commit**, so two meals logged in the same minute cannot overwrite each other.
+- Every meal from one poll is merged into a **single commit**, so two meals logged in the same minute cannot overwrite each other. A failed write is retried with the same snapshot, and a create that timed out after succeeding falls back to an edit, so it cannot duplicate the meal.
 - Each meal entry stores a `time` (auto, or typed as a `HH:mm | Name | Cals | Prot` prefix).
 - Meal photos are uploaded to `media/YYYY-MM-DD/` through the GitHub API and linked from the meal's `image` field; the Logs page shows a thumbnail.
 - Send a photo any time: the category is inferred from the clock (Breakfast before 11:00, Lunch before 15:00, Dinner before 21:00, else Snack). Correct it at the confirmation with `No | Category | Name | Cals | Prot`.
-- `/today` returns today's meal count, calories, and protein. `/undo` removes the last meal from today's log and deletes its photo.
+- `/today` returns today's meal count, calories, and protein. `/undo` removes the last meal from today's log (one per `/undo`, including several in one poll) and deletes its photo.
 - Water reminders fire at 11:00, 15:00, and 20:00 in the workflow timezone.
 - Env vars (n8n **Settings → Variables** or environment): `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, `GITHUB_OWNER`, `GITHUB_REPO`, `GITHUB_PAT`, `FREELLMAPI_URL`, `LLM_MODEL`.
 - Credentials: bind a Telegram API credential to the Telegram nodes and a GitHub API credential to the GitHub nodes.
@@ -73,7 +73,7 @@ docker run ... n8n
 - If the bot previously used a webhook, delete it before polling or `getUpdates` returns `409 Conflict`: `curl "https://api.telegram.org/bot<TOKEN>/deleteWebhook"`.
 - Register the command list once so `/menu`, `/today`, `/undo`, and `/help` appear in Telegram: run the **Set Bot Commands** manual trigger in the workflow (or call `setMyCommands` yourself).
 - Meal photos are committed to this repo. If the repo is public, the photos are public too — use a private repo or skip photo intake.
-- A photo is uploaded as soon as vision runs, so a photo you never confirm stays in `media/`; `/undo` deletes the photo of a confirmed meal only.
+- A photo is uploaded as soon as vision runs. If you abandon the confirmation (send `/menu`, start another meal, or go quiet for 30 minutes), the image is deleted — checked on the next message and by an hourly sweep.
 
 See [`docs/telegram-agent-redesign.md`](docs/telegram-agent-redesign.md) for the full n8n-based design.
 

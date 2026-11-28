@@ -1,17 +1,17 @@
 # Graph Report - site-hfitness  (2026-11-28)
 
 ## Corpus Check
-- 14 files · ~18,289 words
+- 14 files · ~18,875 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 3 file(s) not represented in the graph (top: .example 1, (none) 1, .css 1)
 
 ## Summary
-- 192 nodes · 276 edges · 11 communities (7 shown, 4 thin omitted)
+- 194 nodes · 280 edges · 11 communities (7 shown, 4 thin omitted)
 - Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 3 edges (avg confidence: 0.88)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `290ec5f5`
+- Built from commit: `a929f56a`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -31,13 +31,13 @@
 1. `BuildTests` - 15 edges
 2. `Telegram Daily Check-In Agent — Redesign Document` - 14 edges
 3. `renderAll()` - 12 edges
-4. `setText()` - 8 edges
-5. `renderAdherenceChart()` - 8 edges
-6. `renderMultiChart()` - 8 edges
+4. `renderAdherenceChart()` - 8 edges
+5. `renderMultiChart()` - 8 edges
+6. `setText()` - 8 edges
 7. `parse()` - 8 edges
 8. `5. Interaction design` - 8 edges
-9. `FitTrack 🏋️‍♂️📊` - 7 edges
-10. `recentEntries()` - 7 edges
+9. `WorkflowTests` - 7 edges
+10. `FitTrack 🏋️‍♂️📊` - 7 edges
 
 ## Surprising Connections (you probably didn't know these)
 - `☁️ Deployment` --references--> `main()`  [INFERRED]
@@ -83,11 +83,11 @@ Nodes (9): 📝 Add a daily log, ☁️ Deployment, 🌟 Features, FitTrack 🏋
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `Telegram Daily Check-In Agent — Redesign Document` connect `Telegram Daily Check-In Agent — Redesign Document` to `FitTrack 🏋️‍♂️📊`?**
-  _High betweenness centrality (0.115) - this node is a cross-community bridge._
+  _High betweenness centrality (0.116) - this node is a cross-community bridge._
 - **Should `Telegram Daily Check-In Agent — Redesign Document` be split into smaller, more focused modules?**
   _Cohesion score 0.06451612903225806 - nodes in this community are weakly interconnected._
 - **Why does `main()` connect `build.py` to `FitTrack 🏋️‍♂️📊`?**
-  _High betweenness centrality (0.105) - this node is a cross-community bridge._
+  _High betweenness centrality (0.107) - this node is a cross-community bridge._
 - **Should `2026-11-27.yaml` be split into smaller, more focused modules?**
   _Cohesion score 0.06060606060606061 - nodes in this community are weakly interconnected._
 - **Should `scripts.js` be split into smaller, more focused modules?**

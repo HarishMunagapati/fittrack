@@ -400,6 +400,65 @@
     },
     {
       "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 * * * *"
+            }
+          ]
+        }
+      },
+      "id": "cleanup_photos_trigger",
+      "name": "Cleanup Expired Photos",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        100,
+        1800
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "\nconst sd = $getWorkflowStaticData('global');\nsd.pending = sd.pending || {};\nconst STALE_MS = 30 * 60 * 1000;\nconst now = Date.now();\nconst out = [];\nfor (const chatId of Object.keys(sd.pending)) {\n  const p = sd.pending[chatId];\n  if (p && p.ts && now - p.ts > STALE_MS) {\n    if (p.vision && p.vision.image) out.push({ json: { image: p.vision.image } });\n    delete sd.pending[chatId];\n  }\n}\nreturn out;\n"
+      },
+      "id": "find_expired_photos",
+      "name": "Find Expired Photos",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        300,
+        1800
+      ]
+    },
+    {
+      "parameters": {
+        "repository": "={{ $env.GITHUB_REPO }}",
+        "owner": "={{ $env.GITHUB_OWNER }}",
+        "filePath": "={{ $json.image }}",
+        "token": "={{ $env.GITHUB_PAT }}",
+        "resource": "file",
+        "operation": "delete",
+        "commitMessage": "=Remove abandoned meal photo via n8n"
+      },
+      "id": "delete_expired_photo",
+      "name": "Delete Expired Photo",
+      "type": "n8n-nodes-base.github",
+      "typeVersion": 1,
+      "position": [
+        500,
+        1800
+      ],
+      "credentials": {
+        "githubApi": {
+          "id": "github-cred-id"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
         "jsCode": "const sd = $getWorkflowStaticData('global');\nreturn [{ json: { offset: sd.lastUpdateId ? sd.lastUpdateId + 1 : 0 } }];"
       },
       "id": "load_offset",
@@ -499,7 +558,7 @@
     },
     {
       "parameters": {
-        "jsCode": "\nconst sd = $getWorkflowStaticData('global');\nsd.pending = sd.pending || {};\nconst out = [];\nconst timeRe = /^\\d{1,2}:\\d{2}$/;\nconst STALE_MS = 30 * 60 * 1000;\nconst input = $input.all();\n\nfor (let idx = 0; idx < input.length; idx++) {\n  const msg = input[idx].json.message;\n  const chatId = String(msg.chat.id);\n  const text = (msg.text || '').trim();\n  const photos = Array.isArray(msg.photo) ? msg.photo : [];\n  const fileId = photos.length ? photos[photos.length - 1].file_id : null;\n\n  const push = (obj) => out.push({ json: obj, pairedItem: { item: idx } });\n\n  const cmd = text.split('@')[0];\n  if (cmd === '/menu' || cmd === '/start') {\n    delete sd.pending[chatId];\n    push({ action: 'menu', chatId });\n    continue;\n  }\n  if (cmd === '/help') {\n    push({ action: 'help', chatId });\n    continue;\n  }\n  if (cmd === '/today') {\n    push({ action: 'today', chatId });\n    continue;\n  }\n  if (cmd === '/undo') {\n    push({ action: 'undo', chatId });\n    continue;\n  }\n  const lm = text.match(/^Log (Breakfast|Lunch|Dinner|Snack)$/i);\n  if (lm) {\n    const category = lm[1][0].toUpperCase() + lm[1].slice(1).toLowerCase();\n    sd.pending[chatId] = { category, step: 'await_input', ts: Date.now() };\n    push({ action: 'ask', chatId, category });\n    continue;\n  }\n\n  let pend = sd.pending[chatId];\n  if (pend && pend.ts && Date.now() - pend.ts > STALE_MS) {\n    delete sd.pending[chatId];\n    pend = undefined;\n  }\n\n  if (pend && pend.step === 'await_confirm') {\n    if (fileId) {\n      // Resending a photo replaces the vision estimate.\n      push({ action: 'vision', chatId, category: pend.category, fileId });\n      continue;\n    }\n    if (/^yes$/i.test(text)) {\n      const v = pend.vision;\n      delete sd.pending[chatId];\n      push({ action: 'log', chatId, category: pend.category, time: v.time,\n             items: v.items, calories: v.calories, protein: v.protein,\n             image: v.image || '' });\n      continue;\n    }\n    let p = text.split('|').map(s => s.trim());\n    if (/^no$/i.test(p[0])) p = p.slice(1);\n    let category = pend.category;\n    let time = pend.vision.time;\n    let i = 0;\n    for (let guard = 0; guard < 2; guard++) {\n      if (timeRe.test(p[i] || '')) { time = p[i]; i++; continue; }\n      if (/^(breakfast|lunch|dinner|snack)$/i.test(p[i] || '')) {\n        category = p[i][0].toUpperCase() + p[i].slice(1).toLowerCase();\n        i++;\n        continue;\n      }\n      break;\n    }\n    const items = p[i] ? [p[i]] : pend.vision.items;\n    const sumC = pend.vision.calories.reduce((a, b) => a + (parseInt(b) || 0), 0);\n    const sumP = pend.vision.protein.reduce((a, b) => a + (parseInt(b) || 0), 0);\n    const calories = parseInt(p[i + 1]) || sumC;\n    const protein = parseInt(p[i + 2]) || sumP;\n    delete sd.pending[chatId];\n    push({ action: 'log', chatId, category, time,\n           items, calories: [calories], protein: [protein],\n           image: pend.vision.image || '' });\n    continue;\n  }\n\n  if (pend && pend.step === 'await_input') {\n    if (fileId) {\n      push({ action: 'vision', chatId, category: pend.category, fileId });\n      continue;\n    }\n    if (text) {\n      const p = text.split('|').map(s => s.trim());\n      let time = $now.format('HH:mm');\n      let i = 0;\n      if (timeRe.test(p[0])) { time = p[0]; i = 1; }\n      if (p.length >= i + 3) {\n        delete sd.pending[chatId];\n        push({ action: 'log', chatId, category: pend.category, time,\n               items: [p[i]], calories: [parseInt(p[i + 1]) || 0], protein: [parseInt(p[i + 2]) || 0] });\n        continue;\n      }\n      push({ action: 'hint', chatId });\n      continue;\n    }\n  }\n\n  if (fileId) {\n    // Photo without a meal selected: infer the category from the clock.\n    const h = Number($now.format('H'));\n    const category = h < 11 ? 'Breakfast' : h < 15 ? 'Lunch' : h < 21 ? 'Dinner' : 'Snack';\n    push({ action: 'vision', chatId, category, fileId });\n    continue;\n  }\n\n  push({ action: 'help', chatId });\n}\nreturn out;\n"
+        "jsCode": "\nconst sd = $getWorkflowStaticData('global');\nsd.pending = sd.pending || {};\nconst out = [];\nconst timeRe = /^\\d{1,2}:\\d{2}$/;\nconst STALE_MS = 30 * 60 * 1000;\nconst input = $input.all();\n\nfor (let idx = 0; idx < input.length; idx++) {\n  const msg = input[idx].json.message;\n  const chatId = String(msg.chat.id);\n  const text = (msg.text || '').trim();\n  const photos = Array.isArray(msg.photo) ? msg.photo : [];\n  const fileId = photos.length ? photos[photos.length - 1].file_id : null;\n\n  const push = (obj) => out.push({ json: obj, pairedItem: { item: idx } });\n  // A discarded photo estimate leaves its uploaded image behind; delete it.\n  const cleanup = (p) => {\n    if (p && p.vision && p.vision.image) {\n      push({ action: 'cleanup', chatId, image: p.vision.image });\n    }\n  };\n\n  let pend = sd.pending[chatId];\n  if (pend && pend.ts && Date.now() - pend.ts > STALE_MS) {\n    cleanup(pend);\n    delete sd.pending[chatId];\n    pend = undefined;\n  }\n\n  const cmd = text.split('@')[0];\n  if (cmd === '/menu' || cmd === '/start') {\n    cleanup(pend);\n    delete sd.pending[chatId];\n    push({ action: 'menu', chatId });\n    continue;\n  }\n  if (cmd === '/help') {\n    push({ action: 'help', chatId });\n    continue;\n  }\n  if (cmd === '/today') {\n    push({ action: 'today', chatId });\n    continue;\n  }\n  if (cmd === '/undo') {\n    push({ action: 'undo', chatId });\n    continue;\n  }\n  const lm = text.match(/^Log (Breakfast|Lunch|Dinner|Snack)$/i);\n  if (lm) {\n    cleanup(pend);\n    const category = lm[1][0].toUpperCase() + lm[1].slice(1).toLowerCase();\n    sd.pending[chatId] = { category, step: 'await_input', ts: Date.now() };\n    push({ action: 'ask', chatId, category });\n    continue;\n  }\n\n  if (pend && pend.step === 'await_confirm') {\n    if (fileId) {\n      // Resending a photo replaces the vision estimate.\n      cleanup(pend);\n      push({ action: 'vision', chatId, category: pend.category, fileId });\n      continue;\n    }\n    if (/^yes$/i.test(text)) {\n      const v = pend.vision;\n      delete sd.pending[chatId];\n      push({ action: 'log', chatId, category: pend.category, time: v.time,\n             items: v.items, calories: v.calories, protein: v.protein,\n             image: v.image || '' });\n      continue;\n    }\n    let p = text.split('|').map(s => s.trim());\n    if (/^no$/i.test(p[0])) p = p.slice(1);\n    let category = pend.category;\n    let time = pend.vision.time;\n    let i = 0;\n    for (let guard = 0; guard < 2; guard++) {\n      if (timeRe.test(p[i] || '')) { time = p[i]; i++; continue; }\n      if (/^(breakfast|lunch|dinner|snack)$/i.test(p[i] || '')) {\n        category = p[i][0].toUpperCase() + p[i].slice(1).toLowerCase();\n        i++;\n        continue;\n      }\n      break;\n    }\n    const items = p[i] ? [p[i]] : pend.vision.items;\n    const sumC = pend.vision.calories.reduce((a, b) => a + (parseInt(b) || 0), 0);\n    const sumP = pend.vision.protein.reduce((a, b) => a + (parseInt(b) || 0), 0);\n    const calories = parseInt(p[i + 1]) || sumC;\n    const protein = parseInt(p[i + 2]) || sumP;\n    delete sd.pending[chatId];\n    push({ action: 'log', chatId, category, time,\n           items, calories: [calories], protein: [protein],\n           image: pend.vision.image || '' });\n    continue;\n  }\n\n  if (pend && pend.step === 'await_input') {\n    if (fileId) {\n      push({ action: 'vision', chatId, category: pend.category, fileId });\n      continue;\n    }\n    if (text) {\n      const p = text.split('|').map(s => s.trim());\n      let time = $now.format('HH:mm');\n      let i = 0;\n      if (timeRe.test(p[0])) { time = p[0]; i = 1; }\n      if (p.length >= i + 3) {\n        delete sd.pending[chatId];\n        push({ action: 'log', chatId, category: pend.category, time,\n               items: [p[i]], calories: [parseInt(p[i + 1]) || 0], protein: [parseInt(p[i + 2]) || 0] });\n        continue;\n      }\n      push({ action: 'hint', chatId });\n      continue;\n    }\n  }\n\n  if (fileId) {\n    // Photo without a meal selected: infer the category from the clock.\n    const h = Number($now.format('H'));\n    const category = h < 11 ? 'Breakfast' : h < 15 ? 'Lunch' : h < 21 ? 'Dinner' : 'Snack';\n    push({ action: 'vision', chatId, category, fileId });\n    continue;\n  }\n\n  push({ action: 'help', chatId });\n}\nreturn out;\n"
       },
       "id": "interpret_message",
       "name": "Interpret Message",
@@ -569,6 +628,51 @@
         1500,
         800
       ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "string": [
+            {
+              "value1": "={{ $json.action }}",
+              "value2": "cleanup"
+            }
+          ]
+        }
+      },
+      "id": "is_cleanup_action",
+      "name": "Is Cleanup Action?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [
+        1700,
+        700
+      ]
+    },
+    {
+      "parameters": {
+        "repository": "={{ $env.GITHUB_REPO }}",
+        "owner": "={{ $env.GITHUB_OWNER }}",
+        "filePath": "={{ $json.image }}",
+        "token": "={{ $env.GITHUB_PAT }}",
+        "resource": "file",
+        "operation": "delete",
+        "commitMessage": "=Remove abandoned meal photo via n8n"
+      },
+      "id": "delete_cleanup_photo",
+      "name": "Delete Cleanup Photo",
+      "type": "n8n-nodes-base.github",
+      "typeVersion": 1,
+      "position": [
+        1900,
+        700
+      ],
+      "credentials": {
+        "githubApi": {
+          "id": "github-cred-id"
+        }
+      },
+      "onError": "continueRegularOutput"
     },
     {
       "parameters": {
@@ -965,12 +1069,13 @@
           "id": "github-cred-id"
         }
       },
-      "onError": "continueRegularOutput"
+      "onError": "continueRegularOutput",
+      "executeOnce": true
     },
     {
       "parameters": {
-        "mode": "runOnceForEachItem",
-        "jsCode": "\nconst src = $('Interpret Message').item.json;\nconst nothing = () => ({ json: { chatId: src.chatId, hasFile: false, text: 'Nothing to undo today.' } });\nconst gh = $input.item.json || {};\nlet old = '';\nlet sha;\nif (gh.content) {\n  old = Buffer.from(gh.content, 'base64').toString('utf-8');\n  sha = gh.sha;\n}\nif (!old.trim() || !sha) return nothing();\nconst lines = old.split('\\n');\nconst mealsIdx = lines.findIndex(l => /^meals:\\s*(\\[\\s*\\])?\\s*$/.test(l));\nif (mealsIdx === -1) return nothing();\nconst starts = [];\nfor (let i = mealsIdx + 1; i < lines.length; i++) {\n  if (/^\\s+- /.test(lines[i])) starts.push(i);\n  else if (lines[i].trim() !== '' && !/^\\s/.test(lines[i])) break;\n}\nif (!starts.length) return nothing();\nconst start = starts[starts.length - 1];\nlet end = start;\nfor (let i = start + 1; i < lines.length; i++) {\n  if (/^\\s+\\S/.test(lines[i])) end = i;\n  else if (lines[i].trim() !== '') break;\n}\nlet removeEnd = end;\nwhile (removeEnd + 1 < lines.length && lines[removeEnd + 1].trim() === '') removeEnd++;\nconst cm = lines[start].match(/category:\\s*\"?([^\"\\n]+)\"?/);\nconst removedCategory = cm ? cm[1].trim() : 'meal';\nconst block = lines.slice(start, end + 1).join('\\n');\nconst im = block.match(/^\\s+image:\\s*\"?([^\"\\n]+)\"?/m);\nconst image = im ? im[1].trim() : '';\nconst head = lines.slice(0, start);\nif (starts.length === 1) head[mealsIdx] = 'meals: []';\nconst updated = head.concat(lines.slice(removeEnd + 1)).join('\\n');\nreturn { json: { chatId: src.chatId, hasFile: true, newContent: updated, sha, image,\n                 removedCategory, text: 'Removed ' + removedCategory + ' from today.' } };\n"
+        "mode": "runOnceForAllItems",
+        "jsCode": "\nconst actions = $('Interpret Message').all().map(i => i.json).filter(a => a && a.action === 'undo');\nconst gh = $input.first().json || {};\nlet old = '';\nlet sha;\nif (gh.content) {\n  old = Buffer.from(gh.content, 'base64').toString('utf-8');\n  sha = gh.sha;\n}\n\nfunction removeLast(raw) {\n  const lines = raw.split('\\n');\n  const mealsIdx = lines.findIndex(l => /^meals:\\s*(\\[\\s*\\])?\\s*$/.test(l));\n  if (mealsIdx === -1) return null;\n  const starts = [];\n  for (let i = mealsIdx + 1; i < lines.length; i++) {\n    if (/^\\s+- /.test(lines[i])) starts.push(i);\n    else if (lines[i].trim() !== '' && !/^\\s/.test(lines[i])) break;\n  }\n  if (!starts.length) return null;\n  const start = starts[starts.length - 1];\n  let end = start;\n  for (let i = start + 1; i < lines.length; i++) {\n    if (/^\\s+\\S/.test(lines[i])) end = i;\n    else if (lines[i].trim() !== '') break;\n  }\n  let removeEnd = end;\n  while (removeEnd + 1 < lines.length && lines[removeEnd + 1].trim() === '') removeEnd++;\n  const cm = lines[start].match(/category:\\s*\"?([^\"\\n]+)\"?/);\n  const block = lines.slice(start, end + 1).join('\\n');\n  const im = block.match(/^\\s+image:\\s*\"?([^\"\\n]+)\"?/m);\n  const head = lines.slice(0, start);\n  if (starts.length === 1) head[mealsIdx] = 'meals: []';\n  return {\n    updated: head.concat(lines.slice(removeEnd + 1)).join('\\n'),\n    category: cm ? cm[1].trim() : 'meal',\n    image: im ? im[1].trim() : ''\n  };\n}\n\nconst removed = [];\nif (old.trim() && sha) {\n  for (const a of actions) {\n    const r = removeLast(old);\n    if (!r) break;\n    old = r.updated;\n    removed.push({ chatId: a.chatId, image: r.image,\n                   text: 'Removed ' + r.category + ' from today.' });\n  }\n}\nconst chatId = actions.length ? actions[0].chatId : '';\nreturn { json: { chatId, hasFile: removed.length > 0, newContent: old, sha, removed,\n                 text: removed.length ? removed[removed.length - 1].text : 'Nothing to undo today.' } };\n"
       },
       "id": "remove_last_meal",
       "name": "Remove Last Meal",
@@ -979,6 +1084,20 @@
       "position": [
         1500,
         350
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "\nconst m = $('Remove Last Meal').first().json;\nreturn (m.removed || []).map(r => ({ json: r }));\n"
+      },
+      "id": "fan_out_removed",
+      "name": "Fan Out Removed",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1900,
+        250
       ]
     },
     {
@@ -1052,7 +1171,7 @@
       "parameters": {
         "repository": "={{ $env.GITHUB_REPO }}",
         "owner": "={{ $env.GITHUB_OWNER }}",
-        "filePath": "={{ $('Remove Last Meal').item.json.image }}",
+        "filePath": "={{ $json.image }}",
         "token": "={{ $env.GITHUB_PAT }}",
         "resource": "file",
         "operation": "delete",
@@ -1075,16 +1194,16 @@
     },
     {
       "parameters": {
-        "chatId": "={{ $('Remove Last Meal').item.json.chatId }}",
-        "text": "={{ '\u2705 ' + $('Remove Last Meal').item.json.text }}"
+        "chatId": "={{ $json.chatId }}",
+        "text": "={{ '\u2705 ' + $json.text }}"
       },
       "id": "undo_confirmation",
       "name": "Undo Confirmation",
       "type": "n8n-nodes-base.telegram",
       "typeVersion": 1.1,
       "position": [
-        2500,
-        300
+        2300,
+        350
       ],
       "credentials": {
         "telegramApi": {
@@ -1094,7 +1213,7 @@
     },
     {
       "parameters": {
-        "chatId": "={{ $('Remove Last Meal').item.json.chatId }}",
+        "chatId": "={{ $('Remove Last Meal').first().json.chatId }}",
         "text": "\u274c Could not undo. Please try again."
       },
       "id": "undo_failed",
@@ -1195,8 +1314,8 @@
         "repository": "={{ $env.GITHUB_REPO }}",
         "owner": "={{ $env.GITHUB_OWNER }}",
         "filePath": "logs/{{ $now.format('YYYY-MM-DD') }}.yaml",
-        "fileContent": "={{ $json.newContent }}",
-        "sha": "={{ $json.sha }}",
+        "fileContent": "={{ $('Merge YAML').first().json.newContent }}",
+        "sha": "={{ $('Merge YAML').first().json.sha }}",
         "token": "={{ $env.GITHUB_PAT }}",
         "resource": "file",
         "operation": "edit",
@@ -1215,14 +1334,17 @@
           "id": "github-cred-id"
         }
       },
-      "onError": "continueErrorOutput"
+      "onError": "continueErrorOutput",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
     },
     {
       "parameters": {
         "repository": "={{ $env.GITHUB_REPO }}",
         "owner": "={{ $env.GITHUB_OWNER }}",
         "filePath": "logs/{{ $now.format('YYYY-MM-DD') }}.yaml",
-        "fileContent": "={{ $json.newContent }}",
+        "fileContent": "={{ $('Merge YAML').first().json.newContent }}",
         "token": "={{ $env.GITHUB_PAT }}",
         "resource": "file",
         "operation": "create",
@@ -1241,7 +1363,10 @@
           "id": "github-cred-id"
         }
       },
-      "onError": "continueErrorOutput"
+      "onError": "continueErrorOutput",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
     },
     {
       "parameters": {
@@ -1474,6 +1599,28 @@
         ]
       ]
     },
+    "Cleanup Expired Photos": {
+      "main": [
+        [
+          {
+            "node": "Find Expired Photos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find Expired Photos": {
+      "main": [
+        [
+          {
+            "node": "Delete Expired Photo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
     "Poll Telegram Schedule": {
       "main": [
         [
@@ -1588,6 +1735,24 @@
         [
           {
             "node": "Fetch Today Undo",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Is Cleanup Action?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Cleanup Action?": {
+      "main": [
+        [
+          {
+            "node": "Delete Cleanup Photo",
             "type": "main",
             "index": 0
           }
@@ -1721,7 +1886,7 @@
       "main": [
         [
           {
-            "node": "Has Photo to Delete?",
+            "node": "Fan Out Removed",
             "type": "main",
             "index": 0
           }
@@ -1735,26 +1900,31 @@
         ]
       ]
     },
-    "Has Photo to Delete?": {
+    "Fan Out Removed": {
       "main": [
         [
           {
-            "node": "Delete Photo",
-            "type": "main",
-            "index": 0
-          }
-        ],
-        [
-          {
-            "node": "Undo Confirmation",
+            "node": "Has Photo to Delete?",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Delete Photo": {
+    "Has Photo to Delete?": {
       "main": [
+        [
+          {
+            "node": "Undo Confirmation",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Delete Photo",
+            "type": "main",
+            "index": 0
+          }
+        ],
         [
           {
             "node": "Undo Confirmation",
@@ -1899,7 +2069,7 @@
         ],
         [
           {
-            "node": "Log Failed",
+            "node": "Update GitHub File",
             "type": "main",
             "index": 0
           }
