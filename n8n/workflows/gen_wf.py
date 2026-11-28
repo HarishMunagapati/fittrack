@@ -197,7 +197,7 @@ for (let idx = 0; idx < input.length; idx++) {
     push({ action: 'undo', chatId });
     continue;
   }
-  const lm = text.match(/^Log (Breakfast|Lunch|Dinner|Snack)$/i);
+  const lm = text.match(/^Log (Breakfast|Lunch|Dinner|Snack|Pre-workout|Early Morning|Mid-morning|Evening|Afternoon|Night)$/i);
   if (lm) {
     cleanup(pend);
     const category = lm[1][0].toUpperCase() + lm[1].slice(1).toLowerCase();
@@ -228,8 +228,11 @@ for (let idx = 0; idx < input.length; idx++) {
     let i = 0;
     for (let guard = 0; guard < 2; guard++) {
       if (timeRe.test(p[i] || '')) { time = p[i]; i++; continue; }
-      if (/^(breakfast|lunch|dinner|snack)$/i.test(p[i] || '')) {
+      if (/^(breakfast|lunch|dinner|snack|pre-workout|early-morning|mid-morning|evening|afternoon|night)$/i.test(p[i] || '')) {
         category = p[i][0].toUpperCase() + p[i].slice(1).toLowerCase();
+        if (category === 'PreWorkout') category = 'Pre-workout';
+        if (category === 'EarlyMorning') category = 'Early Morning';
+        if (category === 'MidMorning') category = 'Mid-morning';
         i++;
         continue;
       }
