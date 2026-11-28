@@ -1,0 +1,27 @@
+# Daily Log for 2026-11-29
+date: 2026-11-29
+weight: 0
+water: 0
+calories: 200
+calories_target: 2000
+protein: 10
+protein_target: 140
+carbs: 0
+fat: 0
+steps: 0
+steps_goal: 10000
+body_fat: 0
+waist: 0
+sleep_hours: 0
+resting_hr: 0
+meals:
+  - category: "Breakfast"
+    time: "00:43"
+    items: ["Pongal"]
+    portion: ["1 bowl"]
+    calories: [200]
+    protein: [10]
+water_logs: []
+activities: []
+workouts: []
+notes: []
