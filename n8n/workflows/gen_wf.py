@@ -197,10 +197,19 @@ for (let idx = 0; idx < input.length; idx++) {
     push({ action: 'undo', chatId });
     continue;
   }
-  const lm = text.match(/^Log (Breakfast|Lunch|Dinner|Snack|Pre-workout|Early Morning|Mid-morning|Evening|Afternoon|Night)$/i);
+  const lm = text.match(/^Log (Breakfast|Lunch|Dinner|Snack|Pre-workout|Post-workout|Early Morning|Mid-morning|Afternoon|Evening|Night)$/i);
   if (lm) {
     cleanup(pend);
-    const category = lm[1][0].toUpperCase() + lm[1].slice(1).toLowerCase();
+    let category = lm[1][0].toUpperCase() + lm[1].slice(1).toLowerCase();
+    // Normalize multi-word categories to title case
+    if (category.includes('-')) {
+      // e.g., Pre-workout, Post-workout, Early Morning, Mid-morning
+      category = lm[1].replace(/-/g, ' ').replace(/\b\w/g, l => l.toUpperCase()).replace(/ /g, '-').replace(/-/g, ' ');
+      if (category.includes('Pre')) category = 'Pre-workout';
+      if (category.includes('Post')) category = 'Post-workout';
+      if (category.includes('Early')) category = 'Early Morning';
+      if (category.includes('Mid')) category = 'Mid-morning';
+    }
     sd.pending[chatId] = { category, step: 'await_input', ts: Date.now() };
     push({ action: 'ask', chatId, category });
     continue;
@@ -228,11 +237,14 @@ for (let idx = 0; idx < input.length; idx++) {
     let i = 0;
     for (let guard = 0; guard < 2; guard++) {
       if (timeRe.test(p[i] || '')) { time = p[i]; i++; continue; }
-      if (/^(breakfast|lunch|dinner|snack|pre-workout|early-morning|mid-morning|evening|afternoon|night)$/i.test(p[i] || '')) {
-        category = p[i][0].toUpperCase() + p[i].slice(1).toLowerCase();
-        if (category === 'PreWorkout') category = 'Pre-workout';
-        if (category === 'EarlyMorning') category = 'Early Morning';
-        if (category === 'MidMorning') category = 'Mid-morning';
+      if (/^(breakfast|lunch|dinner|snack|pre-workout|post-workout|early-morning|mid-morning|evening|afternoon|night)$/i.test(p[i] || '')) {
+        let category = p[i];
+        // Normalize to proper category names
+        if (/pre-workout/i.test(category)) category = 'Pre-workout';
+        else if (/post-workout/i.test(category)) category = 'Post-workout';
+        else if (/early-morning/i.test(category)) category = 'Early Morning';
+        else if (/mid-morning/i.test(category)) category = 'Mid-morning';
+        else category = category[0].toUpperCase() + category.slice(1).toLowerCase();
         i++;
         continue;
       }
