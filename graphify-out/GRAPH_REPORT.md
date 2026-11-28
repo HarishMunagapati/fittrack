@@ -1,7 +1,7 @@
 # Graph Report - site-hfitness  (2026-11-28)
 
 ## Corpus Check
-- 14 files · ~13,780 words
+- 14 files · ~14,709 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 3 file(s) not represented in the graph (top: .example 1, (none) 1, .css 1)
 
@@ -11,7 +11,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `10ce5800`
+- Built from commit: `45a91f6d`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -32,15 +32,15 @@
 
 ## God Nodes (most connected - your core abstractions)
 1. `Telegram Daily Check-In Agent — Redesign Document` - 14 edges
-2. `renderAll()` - 12 edges
-3. `parse()` - 12 edges
-4. `setText()` - 8 edges
-5. `renderAdherenceChart()` - 8 edges
-6. `renderMultiChart()` - 8 edges
+2. `parse()` - 12 edges
+3. `renderAll()` - 12 edges
+4. `renderAdherenceChart()` - 8 edges
+5. `renderMultiChart()` - 8 edges
+6. `setText()` - 8 edges
 7. `5. Interaction design` - 8 edges
-8. `daysAgo()` - 7 edges
-9. `recentEntries()` - 7 edges
-10. `setGlobalTimeframe()` - 7 edges
+8. `main()` - 7 edges
+9. `setGlobalTimeframe()` - 7 edges
+10. `daysAgo()` - 7 edges
 
 ## Surprising Connections (you probably didn't know these)
 - `☁️ Deployment` --references--> `main()`  [INFERRED]
