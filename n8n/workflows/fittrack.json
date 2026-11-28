@@ -89,19 +89,18 @@
       "parameters": {
         "chatId": "={{ $('Config').first().json.chatId }}",
         "text": "\ud83c\udf73 *Breakfast Time!*",
-        "replyMarkup": "replyKeyboardMarkup",
-        "replyMarkupOptions": {
-          "replyParameters": {
-            "keyboardRows": [
-              {
-                "row": [
-                  {
-                    "text": "Log Breakfast"
-                  }
-                ]
-              }
-            ]
-          }
+        "replyMarkup": "keyboard",
+        "keyboard": {
+          "keyboard": [
+            {
+              "row": [
+                {
+                  "text": "Log Breakfast"
+                }
+              ]
+            }
+          ],
+          "resize_keyboard": true
         }
       },
       "id": "prompt_breakfast",
@@ -193,19 +192,18 @@
       "parameters": {
         "chatId": "={{ $('Config').first().json.chatId }}",
         "text": "\ud83c\udf7d\ufe0f *Lunch Time!*",
-        "replyMarkup": "replyKeyboardMarkup",
-        "replyMarkupOptions": {
-          "replyParameters": {
-            "keyboardRows": [
-              {
-                "row": [
-                  {
-                    "text": "Log Lunch"
-                  }
-                ]
-              }
-            ]
-          }
+        "replyMarkup": "keyboard",
+        "keyboard": {
+          "keyboard": [
+            {
+              "row": [
+                {
+                  "text": "Log Lunch"
+                }
+              ]
+            }
+          ],
+          "resize_keyboard": true
         }
       },
       "id": "prompt_lunch",
@@ -297,19 +295,18 @@
       "parameters": {
         "chatId": "={{ $('Config').first().json.chatId }}",
         "text": "\ud83e\udd57 *Dinner Time!*",
-        "replyMarkup": "replyKeyboardMarkup",
-        "replyMarkupOptions": {
-          "replyParameters": {
-            "keyboardRows": [
-              {
-                "row": [
-                  {
-                    "text": "Log Dinner"
-                  }
-                ]
-              }
-            ]
-          }
+        "replyMarkup": "keyboard",
+        "keyboard": {
+          "keyboard": [
+            {
+              "row": [
+                {
+                  "text": "Log Dinner"
+                }
+              ]
+            }
+          ],
+          "resize_keyboard": true
         }
       },
       "id": "prompt_dinner",
