@@ -3,7 +3,7 @@
   "nodes": [
     {
       "parameters": {
-        "jsCode": "return [{\n  json: {\n    chatId: \"REPLACE_WITH_YOUR_CHAT_ID\",\n    githubOwner: \"REPLACE_WITH_GITHUB_OWNER\",\n    githubRepo: \"REPLACE_WITH_GITHUB_REPO\",\n    freellmapiUrl: \"https://api.freellmapi.com/v1/chat/completions\",\n    logWriterUrl: \"http://localhost:5000\"\n  }\n}];"
+        "jsCode": "return [{\n  json: {\n    chatId: \"REPLACE_WITH_YOUR_CHAT_ID\",\n    githubOwner: \"REPLACE_WITH_GITHUB_OWNER\",\n    githubRepo: \"REPLACE_WITH_GITHUB_REPO\",\n    freellmapiUrl: \"https://api.freellmapi.com/v1/chat/completions\",\n    \n  }\n}];"
       },
       "id": "config_node",
       "name": "Config",
@@ -586,20 +586,83 @@
     },
     {
       "parameters": {
-        "method": "POST",
-        "url": "={{ $('Config').first().json.logWriterUrl }}",
-        "sendBody": true,
-        "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify($json) }}"
+        "repository": "{{ $('Config').first().json.githubRepo }}",
+        "owner": "{{ $('Config').first().json.githubOwner }}",
+        "filePath": "logs/{{ $today.format('YYYY-MM-DD') }}.yaml",
+        "fileContent": "={{ JSON.stringify($json) }}",
+        "token": "={{ $env.GITHUB_PAT }}"
       },
-      "id": "log_writer",
-      "name": "Log Writer",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.1,
+      "id": "github_log_writer",
+      "name": "GitHub Log Writer",
+      "type": "n8n-nodes-base.github",
+      "typeVersion": 1,
       "position": [
         1700,
         350
+      ],
+      "credentials": {
+        "githubApi": {
+          "id": "github-cred-id"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "repository": "{{ $('Config').first().json.githubRepo }}",
+        "owner": "{{ $('Config').first().json.githubOwner }}",
+        "filePath": "logs/{{ $today.format('YYYY-MM-DD') }}.yaml",
+        "token": "={{ $env.GITHUB_PAT }}"
+      },
+      "id": "fetch_log_for_update",
+      "name": "Fetch Log for Update",
+      "type": "n8n-nodes-base.github",
+      "typeVersion": 1,
+      "position": [
+        1700,
+        350
+      ],
+      "credentials": {
+        "githubApi": {
+          "id": "github-cred-id"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst oldContent = Buffer.from($json.content, 'base64').toString();\n// Simple YAML append logic for the meals array\nconst newMeal = `  - category: ${$('Set Context').first().json.category}\\n    items: [${$json.items}]\\n    calories: [${$json.calories}]\\n    protein: [${$json.protein}]\\n`;\nreturn { \n    newContent: Buffer.from(oldContent.replace('meals:', 'meals:\\n' + newMeal)).toString('base64'),\n    sha: $json.sha \n};\n"
+      },
+      "id": "merge_yaml_code",
+      "name": "Merge YAML",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1900,
+        350
       ]
+    },
+    {
+      "parameters": {
+        "repository": "{{ $('Config').first().json.githubRepo }}",
+        "owner": "{{ $('Config').first().json.githubOwner }}",
+        "filePath": "logs/{{ $today.format('YYYY-MM-DD') }}.yaml",
+        "fileContent": "={{ $json.newContent }}",
+        "sha": "={{ $json.sha }}",
+        "message": "Update meal log via n8n",
+        "token": "={{ $env.GITHUB_PAT }}"
+      },
+      "id": "update_github_file",
+      "name": "Update GitHub File",
+      "type": "n8n-nodes-base.github",
+      "typeVersion": 1,
+      "position": [
+        2100,
+        350
+      ],
+      "credentials": {
+        "githubApi": {
+          "id": "github-cred-id"
+        }
+      }
     }
   ],
   "connections": {
@@ -906,7 +969,29 @@
       "main": [
         [
           {
-            "node": "Log Writer",
+            "node": "Fetch Log for Update",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Log for Update": {
+      "main": [
+        [
+          {
+            "node": "Merge YAML",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge YAML": {
+      "main": [
+        [
+          {
+            "node": "Update GitHub File",
             "type": "main",
             "index": 0
           }
