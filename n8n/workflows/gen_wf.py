@@ -256,7 +256,8 @@ for (let idx = 0; idx < input.length; idx++) {
     }
     if (text) {
       const p = text.split('|').map(s => s.trim());
-      let time = $now.format('HH:mm');
+      const _now = new Date();
+      let time = String(_now.getHours()).padStart(2, '0') + ':' + String(_now.getMinutes()).padStart(2, '0');
       let i = 0;
       if (timeRe.test(p[0])) { time = p[0]; i = 1; }
       if (p.length >= i + 3) {
@@ -272,7 +273,8 @@ for (let idx = 0; idx < input.length; idx++) {
 
   if (fileId) {
     // Photo without a meal selected: infer the category from the clock.
-    const h = Number($now.format('H'));
+    const _now = new Date();
+    const h = _now.getHours();
     const category = h < 11 ? 'Breakfast' : h < 15 ? 'Lunch' : h < 21 ? 'Dinner' : 'Snack';
     push({ action: 'vision', chatId, category, fileId });
     continue;
@@ -344,8 +346,10 @@ const item = $input.item;
 const bin = item.binary && item.binary.data;
 if (!bin || !bin.data) return { json: { imageBase64: '', imagePath: '' } };
 const category = $('Interpret Message').item.json.category;
-const path = 'media/' + $now.format('YYYY-MM-DD') + '/' +
-  category.toLowerCase() + '-' + $now.format('HHmmss') + '.jpg';
+const _now = new Date();
+const _ymd = _now.getFullYear() + '-' + String(_now.getMonth() + 1).padStart(2, '0') + '-' + String(_now.getDate()).padStart(2, '0');
+const _hms = String(_now.getHours()).padStart(2, '0') + String(_now.getMinutes()).padStart(2, '0') + String(_now.getSeconds()).padStart(2, '0');
+const path = 'media/' + _ymd + '/' + category.toLowerCase() + '-' + _hms + '.jpg';
 return { json: { imageBase64: bin.data, imagePath: path }, binary: item.binary };
 """}, [2300, 800])
 
@@ -403,7 +407,8 @@ while (protein.length < n) protein.push(0);
 const stored = $input.item.json || {};
 const image = stored.content && stored.content.path ? stored.content.path : '';
 
-const time = $now.format('HH:mm');
+const _now = new Date();
+const time = String(_now.getHours()).padStart(2, '0') + ':' + String(_now.getMinutes()).padStart(2, '0');
 const sd = $getWorkflowStaticData('global');
 sd.pending = sd.pending || {};
 sd.pending[src.chatId] = { category: src.category, step: 'await_confirm', ts: Date.now(),
@@ -569,7 +574,8 @@ fetchlog = N("fetch_log_for_update", "Fetch Log for Update", "n8n-nodes-base.git
              extra={"executeOnce": True})
 merge = N("merge_yaml", "Merge YAML", "n8n-nodes-base.code", 2,
           {"mode": "runOnceForAllItems", "jsCode": r"""
-const today = $now.format('YYYY-MM-DD');
+const _now = new Date();
+const today = _now.getFullYear() + '-' + String(_now.getMonth() + 1).padStart(2, '0') + '-' + String(_now.getDate()).padStart(2, '0');
 // All meals from this poll go into one commit: separate writes would each be based
 // on the same fetched file and the last one would silently drop the earlier meals.
 const actions = $('Interpret Message').all().map(i => i.json).filter(a => a && a.action === 'log');
@@ -606,7 +612,8 @@ for (const f of $input.all()) {
 const logged = [];
 for (const src of actions) {
   const category = src.category;
-  const mealTime = src.time || $now.format('HH:mm');
+  const _nowTime = String(_now.getHours()).padStart(2, '0') + ':' + String(_now.getMinutes()).padStart(2, '0');
+  const mealTime = src.time || _nowTime;
   const itemsArr = Array.isArray(src.items) ? src.items : [src.items];
   const calsArr = Array.isArray(src.calories) ? src.calories : [src.calories];
   const protArr = Array.isArray(src.protein) ? src.protein : [src.protein];
