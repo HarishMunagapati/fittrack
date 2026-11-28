@@ -152,8 +152,8 @@ class WorkflowTests(unittest.TestCase):
     def test_abandoned_photos_are_cleaned_up(self):
         self.assertEqual(self.nodes["Delete Expired Photo"]["parameters"]["operation"], "delete")
         self.assertEqual(self._targets("Is Cleanup Action?"), ["Delete Cleanup Photo"])
-        self.assertEqual(self._targets("Cleanup Expired Photos"), ["Trigger Context - Cleanup"])
-        self.assertEqual(self._targets("Trigger Context - Cleanup"), ["Config"])
+        self.assertEqual(self._targets("Cleanup Expired Photos"), ["Find Expired Photos"])
+        self.assertEqual(self._targets("Find Expired Photos"), ["Delete Expired Photo"])
 
 
 class DiagramTests(unittest.TestCase):
