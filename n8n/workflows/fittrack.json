@@ -39,7 +39,9 @@
         "repository": "={{ $('Config').first().json.githubRepo }}",
         "owner": "={{ $('Config').first().json.githubOwner }}",
         "filePath": "logs/{{ $today.format('YYYY-MM-DD') }}.yaml",
-        "token": "={{ $env.GITHUB_PAT }}"
+        "token": "={{ $env.GITHUB_PAT }}",
+        "resource": "file",
+        "operation": "get"
       },
       "id": "github_fetch_breakfast",
       "name": "Fetch Breakfast YAML",
@@ -141,7 +143,9 @@
         "repository": "={{ $('Config').first().json.githubRepo }}",
         "owner": "={{ $('Config').first().json.githubOwner }}",
         "filePath": "logs/{{ $today.format('YYYY-MM-DD') }}.yaml",
-        "token": "={{ $env.GITHUB_PAT }}"
+        "token": "={{ $env.GITHUB_PAT }}",
+        "resource": "file",
+        "operation": "get"
       },
       "id": "github_fetch_lunch",
       "name": "Fetch Lunch YAML",
@@ -243,7 +247,9 @@
         "repository": "={{ $('Config').first().json.githubRepo }}",
         "owner": "={{ $('Config').first().json.githubOwner }}",
         "filePath": "logs/{{ $today.format('YYYY-MM-DD') }}.yaml",
-        "token": "={{ $env.GITHUB_PAT }}"
+        "token": "={{ $env.GITHUB_PAT }}",
+        "resource": "file",
+        "operation": "get"
       },
       "id": "github_fetch_dinner",
       "name": "Fetch Dinner YAML",
@@ -611,7 +617,9 @@
         "repository": "{{ $('Config').first().json.githubRepo }}",
         "owner": "{{ $('Config').first().json.githubOwner }}",
         "filePath": "logs/{{ $today.format('YYYY-MM-DD') }}.yaml",
-        "token": "={{ $env.GITHUB_PAT }}"
+        "token": "={{ $env.GITHUB_PAT }}",
+        "resource": "file",
+        "operation": "get"
       },
       "id": "fetch_log_for_update",
       "name": "Fetch Log for Update",
@@ -648,7 +656,9 @@
         "fileContent": "={{ $json.newContent }}",
         "sha": "={{ $json.sha }}",
         "message": "Update meal log via n8n",
-        "token": "={{ $env.GITHUB_PAT }}"
+        "token": "={{ $env.GITHUB_PAT }}",
+        "resource": "file",
+        "operation": "edit"
       },
       "id": "update_github_file",
       "name": "Update GitHub File",
