@@ -334,29 +334,6 @@
     },
     {
       "parameters": {
-        "updates": [
-          "message"
-        ],
-        "polling": true,
-        "webhook": "no",
-        "updateMethod": "polling"
-      },
-      "id": "tg_trigger",
-      "name": "Telegram Trigger",
-      "type": "n8n-nodes-base.telegramTrigger",
-      "typeVersion": 1.1,
-      "position": [
-        100,
-        600
-      ],
-      "credentials": {
-        "telegramApi": {
-          "id": "telegram-api-credential"
-        }
-      }
-    },
-    {
-      "parameters": {
         "conditions": {
           "string": [
             {
@@ -763,6 +740,69 @@
           "id": "telegram-api-credential"
         }
       }
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 1
+            }
+          ]
+        }
+      },
+      "id": "poll_schedule_trigger",
+      "name": "Poll Telegram Schedule",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        100,
+        600
+      ]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "=https://api.telegram.org/bot{{ $env.TELEGRAM_BOT_TOKEN }}/getUpdates",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "offset",
+              "value": "={{ $workflow.staticData.lastUpdateId ? $workflow.staticData.lastUpdateId + 1 : 0 }}"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          }
+        }
+      },
+      "id": "telegram_get_updates",
+      "name": "Get Telegram Updates",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [
+        300,
+        600
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst response = $json;\nif (!response || !response.ok || !response.result || response.result.length === 0) {\n    return []; // No new updates\n}\n\nconst updates = response.result;\nconst outputItems = [];\nlet maxUpdateId = 0;\n\nfor (const update of updates) {\n    if (update.update_id > maxUpdateId) {\n        maxUpdateId = update.update_id;\n    }\n    \n    // Only process text messages or photo messages\n    if (update.message) {\n        outputItems.push({\n            json: {\n                message: update.message\n            }\n        });\n    }\n}\n\n// Store lastUpdateId in workflow static data so next poll uses offset\nif (maxUpdateId > 0) {\n    const staticData = $getWorkflowStaticData('global');\n    staticData.lastUpdateId = maxUpdateId;\n}\n\nreturn outputItems;\n"
+      },
+      "id": "parse_telegram_updates",
+      "name": "Parse Updates & Advance Offset",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        500,
+        600
+      ]
     }
   ],
   "connections": {
@@ -895,17 +935,6 @@
         [
           {
             "node": "Prompt Dinner",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Telegram Trigger": {
-      "main": [
-        [
-          {
-            "node": "Authorized User?",
             "type": "main",
             "index": 0
           }
@@ -1122,6 +1151,39 @@
         [
           {
             "node": "Send Unauthorized Reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Poll Telegram Schedule": {
+      "main": [
+        [
+          {
+            "node": "Get Telegram Updates",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Telegram Updates": {
+      "main": [
+        [
+          {
+            "node": "Parse Updates & Advance Offset",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Updates & Advance Offset": {
+      "main": [
+        [
+          {
+            "node": "Authorized User?",
             "type": "main",
             "index": 0
           }
