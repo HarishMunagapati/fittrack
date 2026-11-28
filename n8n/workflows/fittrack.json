@@ -38,10 +38,13 @@
       "parameters": {
         "repository": "={{ $('Config').first().json.githubRepo }}",
         "owner": "={{ $('Config').first().json.githubOwner }}",
-        "filePath": "logs/{{ $today.format('YYYY-MM-DD') }}.yaml",
+        "filePath": "logs/{{ $now.format('YYYY-MM-DD') }}.yaml",
         "token": "={{ $env.GITHUB_PAT }}",
         "resource": "file",
-        "operation": "get"
+        "operation": "get",
+        "options": {
+          "neverError": true
+        }
       },
       "id": "github_fetch_breakfast",
       "name": "Fetch Breakfast YAML",
@@ -141,10 +144,13 @@
       "parameters": {
         "repository": "={{ $('Config').first().json.githubRepo }}",
         "owner": "={{ $('Config').first().json.githubOwner }}",
-        "filePath": "logs/{{ $today.format('YYYY-MM-DD') }}.yaml",
+        "filePath": "logs/{{ $now.format('YYYY-MM-DD') }}.yaml",
         "token": "={{ $env.GITHUB_PAT }}",
         "resource": "file",
-        "operation": "get"
+        "operation": "get",
+        "options": {
+          "neverError": true
+        }
       },
       "id": "github_fetch_lunch",
       "name": "Fetch Lunch YAML",
@@ -244,10 +250,13 @@
       "parameters": {
         "repository": "={{ $('Config').first().json.githubRepo }}",
         "owner": "={{ $('Config').first().json.githubOwner }}",
-        "filePath": "logs/{{ $today.format('YYYY-MM-DD') }}.yaml",
+        "filePath": "logs/{{ $now.format('YYYY-MM-DD') }}.yaml",
         "token": "={{ $env.GITHUB_PAT }}",
         "resource": "file",
-        "operation": "get"
+        "operation": "get",
+        "options": {
+          "neverError": true
+        }
       },
       "id": "github_fetch_dinner",
       "name": "Fetch Dinner YAML",
@@ -591,32 +600,13 @@
       "parameters": {
         "repository": "{{ $('Config').first().json.githubRepo }}",
         "owner": "{{ $('Config').first().json.githubOwner }}",
-        "filePath": "logs/{{ $today.format('YYYY-MM-DD') }}.yaml",
-        "fileContent": "={{ JSON.stringify($json) }}",
-        "token": "={{ $env.GITHUB_PAT }}"
-      },
-      "id": "github_log_writer",
-      "name": "GitHub Log Writer",
-      "type": "n8n-nodes-base.github",
-      "typeVersion": 1,
-      "position": [
-        1700,
-        350
-      ],
-      "credentials": {
-        "githubApi": {
-          "id": "github-cred-id"
-        }
-      }
-    },
-    {
-      "parameters": {
-        "repository": "{{ $('Config').first().json.githubRepo }}",
-        "owner": "{{ $('Config').first().json.githubOwner }}",
-        "filePath": "logs/{{ $today.format('YYYY-MM-DD') }}.yaml",
+        "filePath": "logs/{{ $now.format('YYYY-MM-DD') }}.yaml",
         "token": "={{ $env.GITHUB_PAT }}",
         "resource": "file",
-        "operation": "get"
+        "operation": "get",
+        "options": {
+          "neverError": true
+        }
       },
       "id": "fetch_log_for_update",
       "name": "Fetch Log for Update",
@@ -634,7 +624,7 @@
     },
     {
       "parameters": {
-        "jsCode": "\nconst oldContent = Buffer.from($json.content, 'base64').toString();\n// Simple YAML append logic for the meals array\nconst newMeal = `  - category: ${$('Set Context').first().json.category}\\n    items: [${$json.items}]\\n    calories: [${$json.calories}]\\n    protein: [${$json.protein}]\\n`;\nreturn { \n    newContent: Buffer.from(oldContent.replace('meals:', 'meals:\\n' + newMeal)).toString('base64'),\n    sha: $json.sha \n};\n"
+        "jsCode": "\nconst todayStr = $now.format('YYYY-MM-DD');\nconst category = $('Set Context').first().json.category || 'Breakfast';\nconst items = Array.isArray($json.items) ? $json.items.join(', ') : ($json.items || '');\nconst calories = Array.isArray($json.calories) ? $json.calories[0] : ($json.calories || 0);\nconst protein = Array.isArray($json.protein) ? $json.protein[0] : ($json.protein || 0);\n\nconst newMealYaml = `  - category: ${category}\\n    items: [${items}]\\n    portion: [1 serving]\\n    calories: [${calories}]\\n    protein: [${protein}]\\n`;\n\nlet oldContent = '';\nlet sha = undefined;\n\nif ($json && $json.content) {\n    oldContent = Buffer.from($json.content, 'base64').toString('utf-8');\n    sha = $json.sha;\n}\n\nlet updatedYaml = '';\n\nif (oldContent && oldContent.includes('meals:')) {\n    updatedYaml = oldContent.replace('meals:', 'meals:\\n' + newMealYaml);\n} else {\n    // Brand new daily file template\n    updatedYaml = `# Daily Log for ${todayStr}\\ndate: ${todayStr}\\ncalories: 0\\nprotein: 0\\nmeals:\\n${newMealYaml}`;\n}\n\nreturn {\n    newContent: Buffer.from(updatedYaml).toString('base64'),\n    sha: sha\n};\n"
       },
       "id": "merge_yaml_code",
       "name": "Merge YAML",
@@ -649,7 +639,7 @@
       "parameters": {
         "repository": "{{ $('Config').first().json.githubRepo }}",
         "owner": "{{ $('Config').first().json.githubOwner }}",
-        "filePath": "logs/{{ $today.format('YYYY-MM-DD') }}.yaml",
+        "filePath": "logs/{{ $now.format('YYYY-MM-DD') }}.yaml",
         "fileContent": "={{ $json.newContent }}",
         "sha": "={{ $json.sha }}",
         "message": "Update meal log via n8n",
