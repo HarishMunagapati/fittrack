@@ -721,6 +721,45 @@
           "id": "telegram-api-credential"
         }
       }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "string": [
+            {
+              "value1": "={{ String($json.message.chat.id) }}",
+              "value2": "={{ String($('Config').first().json.chatId) }}"
+            }
+          ]
+        }
+      },
+      "id": "check_authorized_user",
+      "name": "Authorized User?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [
+        200,
+        600
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $json.message.chat.id }}",
+        "text": "\u26d4 *Unauthorized Access.* You are not authorized to interact with this FitTrack bot."
+      },
+      "id": "send_unauthorized_reply",
+      "name": "Send Unauthorized Reply",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.1,
+      "position": [
+        320,
+        750
+      ],
+      "credentials": {
+        "telegramApi": {
+          "id": "telegram-api-credential"
+        }
+      }
     }
   ],
   "connections": {
@@ -863,28 +902,7 @@
       "main": [
         [
           {
-            "node": "Route Breakfast",
-            "type": "main",
-            "index": 0
-          }
-        ],
-        [
-          {
-            "node": "Route Lunch",
-            "type": "main",
-            "index": 0
-          }
-        ],
-        [
-          {
-            "node": "Route Dinner",
-            "type": "main",
-            "index": 0
-          }
-        ],
-        [
-          {
-            "node": "Route Menu",
+            "node": "Authorized User?",
             "type": "main",
             "index": 0
           }
@@ -1068,6 +1086,39 @@
         [
           {
             "node": "Send Menu",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Authorized User?": {
+      "main": [
+        [
+          {
+            "node": "Route Breakfast",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Route Lunch",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Route Dinner",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Route Menu",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send Unauthorized Reply",
             "type": "main",
             "index": 0
           }
