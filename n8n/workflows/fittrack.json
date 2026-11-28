@@ -3,6 +3,35 @@
   "nodes": [
     {
       "parameters": {
+        "values": {
+          "string": [
+            {
+              "name": "chatId",
+              "value": "REPLACE_WITH_YOUR_CHAT_ID"
+            },
+            {
+              "name": "freellmapiUrl",
+              "value": "https://api.freellmapi.com/v1/chat/completions"
+            },
+            {
+              "name": "logWriterUrl",
+              "value": "http://localhost:5000"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "config_node",
+      "name": "Config",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.2,
+      "position": [
+        50,
+        50
+      ]
+    },
+    {
+      "parameters": {
         "rule": {
           "interval": [
             {
@@ -24,7 +53,7 @@
     {
       "parameters": {
         "method": "GET",
-        "url": "={{ $env.LOG_WRITER_URL }}/check?category=Breakfast",
+        "url": "={ $('Config').first().json.logWriterUrl }/check?category=Breakfast",
         "options": {}
       },
       "id": "check_breakfast",
@@ -58,7 +87,7 @@
     },
     {
       "parameters": {
-        "chatId": "={{ $env.TELEGRAM_CHAT_ID }}",
+        "chatId": "={{ $('Config').first().json.chatId }}",
         "text": "\ud83c\udf73 *Breakfast Time!*",
         "replyMarkup": "replyKeyboardMarkup",
         "replyMarkupOptions": {
@@ -85,7 +114,7 @@
       ],
       "credentials": {
         "telegramApi": {
-          "id": "telegram-cred-id"
+          "id": "telegram-api-credential"
         }
       }
     },
@@ -112,7 +141,7 @@
     {
       "parameters": {
         "method": "GET",
-        "url": "={{ $env.LOG_WRITER_URL }}/check?category=Lunch",
+        "url": "={ $('Config').first().json.logWriterUrl }/check?category=Lunch",
         "options": {}
       },
       "id": "check_lunch",
@@ -146,7 +175,7 @@
     },
     {
       "parameters": {
-        "chatId": "={{ $env.TELEGRAM_CHAT_ID }}",
+        "chatId": "={{ $('Config').first().json.chatId }}",
         "text": "\ud83c\udf7d\ufe0f *Lunch Time!*",
         "replyMarkup": "replyKeyboardMarkup",
         "replyMarkupOptions": {
@@ -173,7 +202,7 @@
       ],
       "credentials": {
         "telegramApi": {
-          "id": "telegram-cred-id"
+          "id": "telegram-api-credential"
         }
       }
     },
@@ -200,7 +229,7 @@
     {
       "parameters": {
         "method": "GET",
-        "url": "={{ $env.LOG_WRITER_URL }}/check?category=Dinner",
+        "url": "={ $('Config').first().json.logWriterUrl }/check?category=Dinner",
         "options": {}
       },
       "id": "check_dinner",
@@ -234,7 +263,7 @@
     },
     {
       "parameters": {
-        "chatId": "={{ $env.TELEGRAM_CHAT_ID }}",
+        "chatId": "={{ $('Config').first().json.chatId }}",
         "text": "\ud83e\udd57 *Dinner Time!*",
         "replyMarkup": "replyKeyboardMarkup",
         "replyMarkupOptions": {
@@ -261,7 +290,7 @@
       ],
       "credentials": {
         "telegramApi": {
-          "id": "telegram-cred-id"
+          "id": "telegram-api-credential"
         }
       }
     },
@@ -281,7 +310,7 @@
       ],
       "credentials": {
         "telegramApi": {
-          "id": "telegram-cred-id"
+          "id": "telegram-api-credential"
         }
       }
     },
@@ -347,7 +376,7 @@
     },
     {
       "parameters": {
-        "chatId": "={{ $json.message.chat.id }}",
+        "chatId": "={{ $('Config').first().json.chatId }}",
         "text": "Please send a photo or manually reply: 'Name | Calories | Protein'."
       },
       "id": "ask_breakfast",
@@ -360,13 +389,13 @@
       ],
       "credentials": {
         "telegramApi": {
-          "id": "telegram-cred-id"
+          "id": "telegram-api-credential"
         }
       }
     },
     {
       "parameters": {
-        "chatId": "={{ $json.message.chat.id }}",
+        "chatId": "={{ $('Config').first().json.chatId }}",
         "text": "Please send a photo or manually reply: 'Name | Calories | Protein'."
       },
       "id": "ask_lunch",
@@ -379,13 +408,13 @@
       ],
       "credentials": {
         "telegramApi": {
-          "id": "telegram-cred-id"
+          "id": "telegram-api-credential"
         }
       }
     },
     {
       "parameters": {
-        "chatId": "={{ $json.message.chat.id }}",
+        "chatId": "={{ $('Config').first().json.chatId }}",
         "text": "Please send a photo or manually reply: 'Name | Calories | Protein'."
       },
       "id": "ask_dinner",
@@ -398,7 +427,7 @@
       ],
       "credentials": {
         "telegramApi": {
-          "id": "telegram-cred-id"
+          "id": "telegram-api-credential"
         }
       }
     },
@@ -464,16 +493,8 @@
     {
       "parameters": {
         "method": "POST",
-        "url": "={{ $env.FREELLMAPI_URL }}",
+        "url": "={{ $('Config').first().json.freellmapiUrl }}",
         "sendHeaders": true,
-        "headerParameters": {
-          "parameters": [
-            {
-              "name": "Authorization",
-              "value": "=Bearer {{ $env.FREELLMAPI_KEY }}"
-            }
-          ]
-        },
         "sendBody": true,
         "contentType": "multipart-form-data",
         "bodyParameters": {
@@ -498,11 +519,16 @@
       "position": [
         1100,
         350
-      ]
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "freellmapi-credential"
+        }
+      }
     },
     {
       "parameters": {
-        "chatId": "={{ $json.message.chat.id }}",
+        "chatId": "={{ $('Config').first().json.chatId }}",
         "text": "=Vision says: {{ $json.items }}. Calories: {{ $json.calories }}. Protein: {{ $json.protein }}. Is this correct? Reply 'Yes' or 'No | Items | Cals | Prot'."
       },
       "id": "confirm_vision",
@@ -515,7 +541,7 @@
       ],
       "credentials": {
         "telegramApi": {
-          "id": "telegram-cred-id"
+          "id": "telegram-api-credential"
         }
       }
     },
@@ -535,7 +561,7 @@
     {
       "parameters": {
         "method": "POST",
-        "url": "={{ $env.LOG_WRITER_URL }}",
+        "url": "={ $('Config').first().json.logWriterUrl }",
         "sendBody": true,
         "specifyBody": "json",
         "jsonBody": "={{ JSON.stringify($json) }}"
