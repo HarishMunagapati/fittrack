@@ -3,7 +3,7 @@
   "nodes": [
     {
       "parameters": {
-        "jsCode": "return [{\n  json: {\n    chatId: \"REPLACE_WITH_YOUR_CHAT_ID\",\n    githubOwner: \"REPLACE_WITH_GITHUB_OWNER\",\n    githubRepo: \"REPLACE_WITH_GITHUB_REPO\",\n    freellmapiUrl: \"https://api.freellmapi.com/v1/chat/completions\",\n    \n  }\n}];"
+        "jsCode": "return [{\n  json: {\n    botName: \"FitTrackBot\",\n    chatId: \"REPLACE_WITH_YOUR_CHAT_ID\",\n    githubOwner: \"REPLACE_WITH_GITHUB_OWNER\",\n    githubRepo: \"REPLACE_WITH_GITHUB_REPO\",\n    freellmapiUrl: \"https://api.freellmapi.com/v1/chat/completions\",\n    llmModel: \"gpt-4o\"\n  }\n}];"
       },
       "id": "config_node",
       "name": "Config",
@@ -539,7 +539,7 @@
           "parameters": [
             {
               "name": "model",
-              "value": "gpt-4o"
+              "value": "={{ $('Config').first().json.llmModel }}"
             },
             {
               "name": "prompt",
