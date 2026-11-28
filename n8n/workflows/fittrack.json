@@ -321,6 +321,85 @@
     },
     {
       "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 11 * * *"
+            },
+            {
+              "field": "cronExpression",
+              "expression": "0 15 * * *"
+            },
+            {
+              "field": "cronExpression",
+              "expression": "0 20 * * *"
+            }
+          ]
+        }
+      },
+      "id": "water_reminder_trigger",
+      "name": "Water Reminder",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        100,
+        1400
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $env.TELEGRAM_CHAT_ID }}",
+        "text": "\ud83d\udca7 *Water check* \u2014 drink a glass and log it on the dashboard.",
+        "additionalFields": {
+          "parse_mode": "Markdown"
+        }
+      },
+      "id": "water_reminder_message",
+      "name": "Water Reminder Message",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.1,
+      "position": [
+        300,
+        1400
+      ],
+      "credentials": {
+        "telegramApi": {
+          "id": "telegram-api-credential"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "id": "set_commands_trigger",
+      "name": "Set Bot Commands",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        100,
+        1600
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://api.telegram.org/bot{{ $env.TELEGRAM_BOT_TOKEN }}/setMyCommands",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ commands: [{ command: 'menu', description: 'Log a meal' }, { command: 'today', description: 'Today totals' }, { command: 'undo', description: 'Remove the last meal' }, { command: 'help', description: 'Show help' }] }) }}",
+        "options": {}
+      },
+      "id": "set_telegram_commands",
+      "name": "Set Telegram Commands",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [
+        300,
+        1600
+      ]
+    },
+    {
+      "parameters": {
         "jsCode": "const sd = $getWorkflowStaticData('global');\nreturn [{ json: { offset: sd.lastUpdateId ? sd.lastUpdateId + 1 : 0 } }];"
       },
       "id": "load_offset",
@@ -420,7 +499,7 @@
     },
     {
       "parameters": {
-        "jsCode": "\nconst sd = $getWorkflowStaticData('global');\nsd.pending = sd.pending || {};\nconst out = [];\nconst timeRe = /^\\d{1,2}:\\d{2}$/;\nconst STALE_MS = 30 * 60 * 1000;\nconst input = $input.all();\n\nfor (let idx = 0; idx < input.length; idx++) {\n  const msg = input[idx].json.message;\n  const chatId = String(msg.chat.id);\n  const text = (msg.text || '').trim();\n  const photos = Array.isArray(msg.photo) ? msg.photo : [];\n  const fileId = photos.length ? photos[photos.length - 1].file_id : null;\n\n  const push = (obj) => out.push({ json: obj, pairedItem: { item: idx } });\n\n  const cmd = text.split('@')[0];\n  if (cmd === '/menu' || cmd === '/start') {\n    delete sd.pending[chatId];\n    push({ action: 'menu', chatId });\n    continue;\n  }\n  if (cmd === '/help') {\n    push({ action: 'help', chatId });\n    continue;\n  }\n  const lm = text.match(/^Log (Breakfast|Lunch|Dinner|Snack)$/i);\n  if (lm) {\n    const category = lm[1][0].toUpperCase() + lm[1].slice(1).toLowerCase();\n    sd.pending[chatId] = { category, step: 'await_input', ts: Date.now() };\n    push({ action: 'ask', chatId, category });\n    continue;\n  }\n\n  let pend = sd.pending[chatId];\n  if (pend && pend.ts && Date.now() - pend.ts > STALE_MS) {\n    delete sd.pending[chatId];\n    pend = undefined;\n  }\n\n  if (pend && pend.step === 'await_confirm') {\n    if (fileId) {\n      // Resending a photo replaces the vision estimate.\n      push({ action: 'vision', chatId, category: pend.category, fileId });\n      continue;\n    }\n    if (/^yes$/i.test(text)) {\n      const v = pend.vision;\n      delete sd.pending[chatId];\n      push({ action: 'log', chatId, category: pend.category, time: v.time,\n             items: v.items, calories: v.calories, protein: v.protein,\n             image: v.image || '' });\n      continue;\n    }\n    let p = text.split('|').map(s => s.trim());\n    if (/^no$/i.test(p[0])) p = p.slice(1);\n    let time = pend.vision.time;\n    let i = 0;\n    if (timeRe.test(p[0])) { time = p[0]; i = 1; }\n    const items = p[i] ? [p[i]] : pend.vision.items;\n    const sumC = pend.vision.calories.reduce((a, b) => a + (parseInt(b) || 0), 0);\n    const sumP = pend.vision.protein.reduce((a, b) => a + (parseInt(b) || 0), 0);\n    const calories = parseInt(p[i + 1]) || sumC;\n    const protein = parseInt(p[i + 2]) || sumP;\n    delete sd.pending[chatId];\n    push({ action: 'log', chatId, category: pend.category, time,\n           items, calories: [calories], protein: [protein],\n           image: pend.vision.image || '' });\n    continue;\n  }\n\n  if (pend && pend.step === 'await_input') {\n    if (fileId) {\n      push({ action: 'vision', chatId, category: pend.category, fileId });\n      continue;\n    }\n    if (text) {\n      const p = text.split('|').map(s => s.trim());\n      let time = $now.format('HH:mm');\n      let i = 0;\n      if (timeRe.test(p[0])) { time = p[0]; i = 1; }\n      if (p.length >= i + 3) {\n        delete sd.pending[chatId];\n        push({ action: 'log', chatId, category: pend.category, time,\n               items: [p[i]], calories: [parseInt(p[i + 1]) || 0], protein: [parseInt(p[i + 2]) || 0] });\n        continue;\n      }\n      push({ action: 'hint', chatId });\n      continue;\n    }\n  }\n\n  push({ action: 'help', chatId });\n}\nreturn out;\n"
+        "jsCode": "\nconst sd = $getWorkflowStaticData('global');\nsd.pending = sd.pending || {};\nconst out = [];\nconst timeRe = /^\\d{1,2}:\\d{2}$/;\nconst STALE_MS = 30 * 60 * 1000;\nconst input = $input.all();\n\nfor (let idx = 0; idx < input.length; idx++) {\n  const msg = input[idx].json.message;\n  const chatId = String(msg.chat.id);\n  const text = (msg.text || '').trim();\n  const photos = Array.isArray(msg.photo) ? msg.photo : [];\n  const fileId = photos.length ? photos[photos.length - 1].file_id : null;\n\n  const push = (obj) => out.push({ json: obj, pairedItem: { item: idx } });\n\n  const cmd = text.split('@')[0];\n  if (cmd === '/menu' || cmd === '/start') {\n    delete sd.pending[chatId];\n    push({ action: 'menu', chatId });\n    continue;\n  }\n  if (cmd === '/help') {\n    push({ action: 'help', chatId });\n    continue;\n  }\n  if (cmd === '/today') {\n    push({ action: 'today', chatId });\n    continue;\n  }\n  if (cmd === '/undo') {\n    push({ action: 'undo', chatId });\n    continue;\n  }\n  const lm = text.match(/^Log (Breakfast|Lunch|Dinner|Snack)$/i);\n  if (lm) {\n    const category = lm[1][0].toUpperCase() + lm[1].slice(1).toLowerCase();\n    sd.pending[chatId] = { category, step: 'await_input', ts: Date.now() };\n    push({ action: 'ask', chatId, category });\n    continue;\n  }\n\n  let pend = sd.pending[chatId];\n  if (pend && pend.ts && Date.now() - pend.ts > STALE_MS) {\n    delete sd.pending[chatId];\n    pend = undefined;\n  }\n\n  if (pend && pend.step === 'await_confirm') {\n    if (fileId) {\n      // Resending a photo replaces the vision estimate.\n      push({ action: 'vision', chatId, category: pend.category, fileId });\n      continue;\n    }\n    if (/^yes$/i.test(text)) {\n      const v = pend.vision;\n      delete sd.pending[chatId];\n      push({ action: 'log', chatId, category: pend.category, time: v.time,\n             items: v.items, calories: v.calories, protein: v.protein,\n             image: v.image || '' });\n      continue;\n    }\n    let p = text.split('|').map(s => s.trim());\n    if (/^no$/i.test(p[0])) p = p.slice(1);\n    let category = pend.category;\n    let time = pend.vision.time;\n    let i = 0;\n    for (let guard = 0; guard < 2; guard++) {\n      if (timeRe.test(p[i] || '')) { time = p[i]; i++; continue; }\n      if (/^(breakfast|lunch|dinner|snack)$/i.test(p[i] || '')) {\n        category = p[i][0].toUpperCase() + p[i].slice(1).toLowerCase();\n        i++;\n        continue;\n      }\n      break;\n    }\n    const items = p[i] ? [p[i]] : pend.vision.items;\n    const sumC = pend.vision.calories.reduce((a, b) => a + (parseInt(b) || 0), 0);\n    const sumP = pend.vision.protein.reduce((a, b) => a + (parseInt(b) || 0), 0);\n    const calories = parseInt(p[i + 1]) || sumC;\n    const protein = parseInt(p[i + 2]) || sumP;\n    delete sd.pending[chatId];\n    push({ action: 'log', chatId, category, time,\n           items, calories: [calories], protein: [protein],\n           image: pend.vision.image || '' });\n    continue;\n  }\n\n  if (pend && pend.step === 'await_input') {\n    if (fileId) {\n      push({ action: 'vision', chatId, category: pend.category, fileId });\n      continue;\n    }\n    if (text) {\n      const p = text.split('|').map(s => s.trim());\n      let time = $now.format('HH:mm');\n      let i = 0;\n      if (timeRe.test(p[0])) { time = p[0]; i = 1; }\n      if (p.length >= i + 3) {\n        delete sd.pending[chatId];\n        push({ action: 'log', chatId, category: pend.category, time,\n               items: [p[i]], calories: [parseInt(p[i + 1]) || 0], protein: [parseInt(p[i + 2]) || 0] });\n        continue;\n      }\n      push({ action: 'hint', chatId });\n      continue;\n    }\n  }\n\n  if (fileId) {\n    // Photo without a meal selected: infer the category from the clock.\n    const h = Number($now.format('H'));\n    const category = h < 11 ? 'Breakfast' : h < 15 ? 'Lunch' : h < 21 ? 'Dinner' : 'Snack';\n    push({ action: 'vision', chatId, category, fileId });\n    continue;\n  }\n\n  push({ action: 'help', chatId });\n}\nreturn out;\n"
       },
       "id": "interpret_message",
       "name": "Interpret Message",
@@ -457,6 +536,46 @@
           "string": [
             {
               "value1": "={{ $json.action }}",
+              "value2": "today"
+            }
+          ]
+        }
+      },
+      "id": "is_today_action",
+      "name": "Is Today Action?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [
+        1300,
+        800
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "string": [
+            {
+              "value1": "={{ $json.action }}",
+              "value2": "undo"
+            }
+          ]
+        }
+      },
+      "id": "is_undo_action",
+      "name": "Is Undo Action?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [
+        1500,
+        800
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "string": [
+            {
+              "value1": "={{ $json.action }}",
               "value2": "vision"
             }
           ]
@@ -467,8 +586,8 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 1,
       "position": [
-        1300,
-        900
+        1700,
+        800
       ]
     },
     {
@@ -487,8 +606,8 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 1,
       "position": [
-        1300,
-        1050
+        1700,
+        950
       ]
     },
     {
@@ -507,8 +626,8 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 1,
       "position": [
-        1300,
-        1200
+        1700,
+        1100
       ]
     },
     {
@@ -521,8 +640,8 @@
       "type": "n8n-nodes-base.telegram",
       "typeVersion": 1.1,
       "position": [
-        1500,
-        1050
+        1900,
+        950
       ],
       "credentials": {
         "telegramApi": {
@@ -565,8 +684,8 @@
       "type": "n8n-nodes-base.telegram",
       "typeVersion": 1.1,
       "position": [
-        1500,
-        1200
+        1900,
+        1100
       ],
       "credentials": {
         "telegramApi": {
@@ -577,15 +696,15 @@
     {
       "parameters": {
         "chatId": "={{ $json.chatId }}",
-        "text": "Tap /menu to log a meal, or use the meal buttons. Format: 'Name | Calories | Protein'."
+        "text": "Tap /menu to log a meal, /today for today's totals, /undo to remove the last meal. Format: 'Name | Calories | Protein'."
       },
       "id": "help_message",
       "name": "Help Message",
       "type": "n8n-nodes-base.telegram",
       "typeVersion": 1.1,
       "position": [
-        1500,
-        1350
+        1900,
+        1250
       ],
       "credentials": {
         "telegramApi": {
@@ -619,8 +738,8 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.1,
       "position": [
-        1500,
-        900
+        1900,
+        800
       ]
     },
     {
@@ -641,8 +760,8 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.1,
       "position": [
-        1700,
-        900
+        2100,
+        800
       ]
     },
     {
@@ -655,8 +774,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1900,
-        900
+        2300,
+        800
       ]
     },
     {
@@ -686,8 +805,8 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.1,
       "position": [
-        2100,
-        900
+        2500,
+        800
       ],
       "credentials": {
         "httpHeaderAuth": {
@@ -727,8 +846,8 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.1,
       "position": [
-        2300,
-        900
+        2700,
+        800
       ],
       "onError": "continueRegularOutput"
     },
@@ -742,22 +861,223 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2500,
-        900
+        2900,
+        800
       ]
     },
     {
       "parameters": {
         "chatId": "={{ $json.chatId }}",
-        "text": "={{ $json.failed ? 'I could not read that photo. Reply: Name | Calories | Protein' : 'Vision says: ' + $json.items.join(', ') + ' \u2014 ' + $json.calories.join('+') + ' kcal, ' + $json.protein.join('+') + ' g protein.\\nIs this correct? Reply Yes, or No | Name | Cals | Prot.' }}"
+        "text": "={{ $json.failed ? $json.category + ': I could not read that photo. Reply: Name | Calories | Protein' : $json.category + ' estimate: ' + $json.items.join(', ') + ' \u2014 ' + $json.calories.join('+') + ' kcal, ' + $json.protein.join('+') + ' g protein.\\nIs this correct? Reply Yes, or No | Category | Name | Cals | Prot.' }}"
       },
       "id": "confirm_vision",
       "name": "Confirm Vision",
       "type": "n8n-nodes-base.telegram",
       "typeVersion": 1.1,
       "position": [
-        2300,
-        900
+        3100,
+        800
+      ],
+      "credentials": {
+        "telegramApi": {
+          "id": "telegram-api-credential"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "repository": "={{ $env.GITHUB_REPO }}",
+        "owner": "={{ $env.GITHUB_OWNER }}",
+        "filePath": "logs/{{ $now.format('YYYY-MM-DD') }}.yaml",
+        "token": "={{ $env.GITHUB_PAT }}",
+        "resource": "file",
+        "operation": "get",
+        "options": {}
+      },
+      "id": "fetch_today_summary",
+      "name": "Fetch Today Summary",
+      "type": "n8n-nodes-base.github",
+      "typeVersion": 1,
+      "position": [
+        1300,
+        500
+      ],
+      "credentials": {
+        "githubApi": {
+          "id": "github-cred-id"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "\nconst src = $('Interpret Message').item.json;\nconst gh = $input.item.json || {};\nlet raw = gh.content ? Buffer.from(gh.content, 'base64').toString('utf-8') : '';\nif (!raw.trim()) {\n  return { json: { chatId: src.chatId, text: 'No log for today yet.' } };\n}\nconst lines = raw.split('\\n');\nconst mealsIdx = lines.findIndex(l => /^meals:\\s*(\\[\\s*\\])?\\s*$/.test(l));\nlet cal = 0, prot = 0;\nconst cats = [];\nif (mealsIdx !== -1) {\n  for (let i = mealsIdx + 1; i < lines.length; i++) {\n    const line = lines[i];\n    if (line.trim() !== '' && !/^\\s/.test(line)) break;\n    const cat = line.match(/^\\s+- category:\\s*\"?([^\"\\n]+)\"?/);\n    if (cat) cats.push(cat[1].trim());\n    const m = line.match(/^\\s+(calories|protein):\\s*(.+)$/);\n    if (m) {\n      const total = (m[2].match(/\\d+/g) || []).reduce((a, b) => a + Number(b), 0);\n      if (m[1] === 'calories') cal += total; else prot += total;\n    }\n  }\n}\nif (!cats.length && mealsIdx === -1) {\n  const c = raw.match(/^calories:\\s*(\\d+)/m);\n  const p = raw.match(/^protein:\\s*(\\d+)/m);\n  cal = c ? Number(c[1]) : 0;\n  prot = p ? Number(p[1]) : 0;\n  if (cal || prot) {\n    return { json: { chatId: src.chatId,\n      text: 'Today: ' + cal + ' kcal, ' + prot + ' g protein (no meal breakdown).' } };\n  }\n}\nconst text = cats.length\n  ? 'Today: ' + cats.length + ' meal' + (cats.length === 1 ? '' : 's') + ' \u2014 ' + cal + ' kcal, ' + prot + ' g protein.\\n' + cats.join(', ')\n  : 'No meals logged today yet.';\nreturn { json: { chatId: src.chatId, text } };\n"
+      },
+      "id": "summarize_today",
+      "name": "Summarize Today",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1500,
+        500
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $json.chatId }}",
+        "text": "={{ $json.text }}"
+      },
+      "id": "today_summary_message",
+      "name": "Today Summary Message",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.1,
+      "position": [
+        1700,
+        500
+      ],
+      "credentials": {
+        "telegramApi": {
+          "id": "telegram-api-credential"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "repository": "={{ $env.GITHUB_REPO }}",
+        "owner": "={{ $env.GITHUB_OWNER }}",
+        "filePath": "logs/{{ $now.format('YYYY-MM-DD') }}.yaml",
+        "token": "={{ $env.GITHUB_PAT }}",
+        "resource": "file",
+        "operation": "get",
+        "options": {}
+      },
+      "id": "fetch_today_undo",
+      "name": "Fetch Today Undo",
+      "type": "n8n-nodes-base.github",
+      "typeVersion": 1,
+      "position": [
+        1300,
+        350
+      ],
+      "credentials": {
+        "githubApi": {
+          "id": "github-cred-id"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "\nconst src = $('Interpret Message').item.json;\nconst nothing = () => ({ json: { chatId: src.chatId, hasFile: false, text: 'Nothing to undo today.' } });\nconst gh = $input.item.json || {};\nlet old = '';\nlet sha;\nif (gh.content) {\n  old = Buffer.from(gh.content, 'base64').toString('utf-8');\n  sha = gh.sha;\n}\nif (!old.trim() || !sha) return nothing();\nconst lines = old.split('\\n');\nconst mealsIdx = lines.findIndex(l => /^meals:\\s*(\\[\\s*\\])?\\s*$/.test(l));\nif (mealsIdx === -1) return nothing();\nconst starts = [];\nfor (let i = mealsIdx + 1; i < lines.length; i++) {\n  if (/^\\s+- /.test(lines[i])) starts.push(i);\n  else if (lines[i].trim() !== '' && !/^\\s/.test(lines[i])) break;\n}\nif (!starts.length) return nothing();\nconst start = starts[starts.length - 1];\nlet end = start;\nfor (let i = start + 1; i < lines.length; i++) {\n  if (/^\\s+\\S/.test(lines[i])) end = i;\n  else if (lines[i].trim() !== '') break;\n}\nlet removeEnd = end;\nwhile (removeEnd + 1 < lines.length && lines[removeEnd + 1].trim() === '') removeEnd++;\nconst cm = lines[start].match(/category:\\s*\"?([^\"\\n]+)\"?/);\nconst removedCategory = cm ? cm[1].trim() : 'meal';\nconst head = lines.slice(0, start);\nif (starts.length === 1) head[mealsIdx] = 'meals: []';\nconst updated = head.concat(lines.slice(removeEnd + 1)).join('\\n');\nreturn { json: { chatId: src.chatId, hasFile: true, newContent: updated, sha,\n                 removedCategory, text: 'Removed ' + removedCategory + ' from today.' } };\n"
+      },
+      "id": "remove_last_meal",
+      "name": "Remove Last Meal",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1500,
+        350
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "boolean": [
+            {
+              "value1": "={{ $json.hasFile }}",
+              "value2": true
+            }
+          ]
+        }
+      },
+      "id": "has_meal_to_undo",
+      "name": "Has Meal to Undo?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [
+        1700,
+        350
+      ]
+    },
+    {
+      "parameters": {
+        "repository": "={{ $env.GITHUB_REPO }}",
+        "owner": "={{ $env.GITHUB_OWNER }}",
+        "filePath": "logs/{{ $now.format('YYYY-MM-DD') }}.yaml",
+        "fileContent": "={{ $json.newContent }}",
+        "sha": "={{ $json.sha }}",
+        "token": "={{ $env.GITHUB_PAT }}",
+        "resource": "file",
+        "operation": "edit",
+        "commitMessage": "=Remove last meal via n8n"
+      },
+      "id": "update_after_undo",
+      "name": "Update After Undo",
+      "type": "n8n-nodes-base.github",
+      "typeVersion": 1,
+      "position": [
+        1900,
+        300
+      ],
+      "credentials": {
+        "githubApi": {
+          "id": "github-cred-id"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Remove Last Meal').item.json.chatId }}",
+        "text": "={{ '\u2705 ' + $('Remove Last Meal').item.json.text }}"
+      },
+      "id": "undo_confirmation",
+      "name": "Undo Confirmation",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.1,
+      "position": [
+        2100,
+        300
+      ],
+      "credentials": {
+        "telegramApi": {
+          "id": "telegram-api-credential"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Remove Last Meal').item.json.chatId }}",
+        "text": "\u274c Could not undo. Please try again."
+      },
+      "id": "undo_failed",
+      "name": "Undo Failed",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.1,
+      "position": [
+        2100,
+        400
+      ],
+      "credentials": {
+        "telegramApi": {
+          "id": "telegram-api-credential"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $json.chatId }}",
+        "text": "={{ $json.text }}"
+      },
+      "id": "nothing_to_undo",
+      "name": "Nothing to Undo",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.1,
+      "position": [
+        1900,
+        400
       ],
       "credentials": {
         "telegramApi": {
@@ -1072,6 +1392,28 @@
         ]
       ]
     },
+    "Water Reminder": {
+      "main": [
+        [
+          {
+            "node": "Water Reminder Message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Bot Commands": {
+      "main": [
+        [
+          {
+            "node": "Set Telegram Commands",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
     "Poll Telegram Schedule": {
       "main": [
         [
@@ -1156,6 +1498,42 @@
         ],
         [
           {
+            "node": "Is Today Action?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Today Action?": {
+      "main": [
+        [
+          {
+            "node": "Fetch Today Summary",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Is Undo Action?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Undo Action?": {
+      "main": [
+        [
+          {
+            "node": "Fetch Today Undo",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
             "node": "Is Vision Action?",
             "type": "main",
             "index": 0
@@ -1211,6 +1589,86 @@
         [
           {
             "node": "Help Message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Today Summary": {
+      "main": [
+        [
+          {
+            "node": "Summarize Today",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Summarize Today": {
+      "main": [
+        [
+          {
+            "node": "Today Summary Message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Today Undo": {
+      "main": [
+        [
+          {
+            "node": "Remove Last Meal",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Remove Last Meal": {
+      "main": [
+        [
+          {
+            "node": "Has Meal to Undo?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has Meal to Undo?": {
+      "main": [
+        [
+          {
+            "node": "Update After Undo",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Nothing to Undo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update After Undo": {
+      "main": [
+        [
+          {
+            "node": "Undo Confirmation",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Undo Failed",
             "type": "main",
             "index": 0
           }
