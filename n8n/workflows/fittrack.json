@@ -644,7 +644,7 @@
         "sha": "={{ $json.sha }}",
         "token": "={{ $env.GITHUB_PAT }}",
         "resource": "file",
-        "operation": "update",
+        "operation": "edit",
         "commitMessage": "={{ 'Update ' + $('Set Context').first().json.category + ' meal log via n8n' }}"
       },
       "id": "update_github_file",
