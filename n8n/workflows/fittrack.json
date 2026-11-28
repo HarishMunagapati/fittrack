@@ -11,16 +11,6 @@
               "type": "string"
             },
             {
-              "name": "freellmapiUrl",
-              "value": "https://api.freellmapi.com/v1/chat/completions",
-              "type": "string"
-            },
-            {
-              "name": "logWriterUrl",
-              "value": "http://localhost:5000",
-              "type": "string"
-            },
-            {
               "name": "githubOwner",
               "value": "REPLACE_WITH_GITHUB_OWNER",
               "type": "string"
@@ -28,6 +18,16 @@
             {
               "name": "githubRepo",
               "value": "REPLACE_WITH_GITHUB_REPO",
+              "type": "string"
+            },
+            {
+              "name": "freellmapiUrl",
+              "value": "https://api.freellmapi.com/v1/chat/completions",
+              "type": "string"
+            },
+            {
+              "name": "logWriterUrl",
+              "value": "http://localhost:5000",
               "type": "string"
             }
           ]
@@ -64,16 +64,30 @@
     },
     {
       "parameters": {
-        "method": "GET",
-        "url": "={ $('Config').first().json.logWriterUrl }/check?category=Breakfast",
-        "options": {}
+        "repository": "={{ $('Config').first().json.githubRepo }}",
+        "owner": "={{ $('Config').first().json.githubOwner }}",
+        "filePath": "logs/{{ $today.format('YYYY-MM-DD') }}.yaml",
+        "token": "={{ $env.GITHUB_PAT }}"
       },
-      "id": "check_breakfast",
-      "name": "Check Breakfast Logged",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.1,
+      "id": "github_fetch_breakfast",
+      "name": "Fetch Breakfast YAML",
+      "type": "n8n-nodes-base.github",
+      "typeVersion": 1,
       "position": [
         300,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const content = Buffer.from($json.content, 'base64').toString();\nreturn { found: content.includes('category: Breakfast') };"
+      },
+      "id": "check_breakfast_category",
+      "name": "Check Breakfast Category",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        500,
         100
       ]
     },
@@ -82,18 +96,18 @@
         "conditions": {
           "boolean": [
             {
-              "value1": "={{ $json.logged }}",
-              "value2": false
+              "value1": "={{ $json.found }}",
+              "value2": true
             }
           ]
         }
       },
-      "id": "if_breakfast",
-      "name": "Not Logged Yet?",
+      "id": "if_breakfast_logged",
+      "name": "Is Breakfast Logged?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 1,
       "position": [
-        500,
+        700,
         100
       ]
     },
@@ -121,7 +135,7 @@
       "type": "n8n-nodes-base.telegram",
       "typeVersion": 1.1,
       "position": [
-        720,
+        920,
         80
       ],
       "credentials": {
@@ -152,16 +166,30 @@
     },
     {
       "parameters": {
-        "method": "GET",
-        "url": "={ $('Config').first().json.logWriterUrl }/check?category=Lunch",
-        "options": {}
+        "repository": "={{ $('Config').first().json.githubRepo }}",
+        "owner": "={{ $('Config').first().json.githubOwner }}",
+        "filePath": "logs/{{ $today.format('YYYY-MM-DD') }}.yaml",
+        "token": "={{ $env.GITHUB_PAT }}"
       },
-      "id": "check_lunch",
-      "name": "Check Lunch Logged",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.1,
+      "id": "github_fetch_lunch",
+      "name": "Fetch Lunch YAML",
+      "type": "n8n-nodes-base.github",
+      "typeVersion": 1,
       "position": [
         300,
+        250
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const content = Buffer.from($json.content, 'base64').toString();\nreturn { found: content.includes('category: Lunch') };"
+      },
+      "id": "check_lunch_category",
+      "name": "Check Lunch Category",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        500,
         250
       ]
     },
@@ -170,18 +198,18 @@
         "conditions": {
           "boolean": [
             {
-              "value1": "={{ $json.logged }}",
-              "value2": false
+              "value1": "={{ $json.found }}",
+              "value2": true
             }
           ]
         }
       },
-      "id": "if_lunch",
-      "name": "Lunch Not Logged Yet?",
+      "id": "if_lunch_logged",
+      "name": "Is Lunch Logged?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 1,
       "position": [
-        500,
+        700,
         250
       ]
     },
@@ -209,7 +237,7 @@
       "type": "n8n-nodes-base.telegram",
       "typeVersion": 1.1,
       "position": [
-        720,
+        920,
         230
       ],
       "credentials": {
@@ -240,16 +268,30 @@
     },
     {
       "parameters": {
-        "method": "GET",
-        "url": "={ $('Config').first().json.logWriterUrl }/check?category=Dinner",
-        "options": {}
+        "repository": "={{ $('Config').first().json.githubRepo }}",
+        "owner": "={{ $('Config').first().json.githubOwner }}",
+        "filePath": "logs/{{ $today.format('YYYY-MM-DD') }}.yaml",
+        "token": "={{ $env.GITHUB_PAT }}"
       },
-      "id": "check_dinner",
-      "name": "Check Dinner Logged",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.1,
+      "id": "github_fetch_dinner",
+      "name": "Fetch Dinner YAML",
+      "type": "n8n-nodes-base.github",
+      "typeVersion": 1,
       "position": [
         300,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const content = Buffer.from($json.content, 'base64').toString();\nreturn { found: content.includes('category: Dinner') };"
+      },
+      "id": "check_dinner_category",
+      "name": "Check Dinner Category",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        500,
         400
       ]
     },
@@ -258,18 +300,18 @@
         "conditions": {
           "boolean": [
             {
-              "value1": "={{ $json.logged }}",
-              "value2": false
+              "value1": "={{ $json.found }}",
+              "value2": true
             }
           ]
         }
       },
-      "id": "if_dinner",
-      "name": "Dinner Not Logged Yet?",
+      "id": "if_dinner_logged",
+      "name": "Is Dinner Logged?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 1,
       "position": [
-        500,
+        700,
         400
       ]
     },
@@ -297,7 +339,7 @@
       "type": "n8n-nodes-base.telegram",
       "typeVersion": 1.1,
       "position": [
-        720,
+        920,
         380
       ],
       "credentials": {
@@ -517,7 +559,7 @@
             },
             {
               "name": "prompt",
-              "value": "Estimate calories and protein for this {{ $json.category }} meal. Output JSON: { \"items\": [\"food\"], \"calories\": [100], \"protein\": [10] }"
+              "value": "Estimate calories and protein for this {{ $json.category }} meal. Output JSON: { \\\"items\\\": [\\\"food\\\"], \\\"calories\\\": [100], \\\"protein\\\": [10] }"
             }
           ]
         },
@@ -573,7 +615,7 @@
     {
       "parameters": {
         "method": "POST",
-        "url": "={ $('Config').first().json.logWriterUrl }",
+        "url": "={{ $('Config').first().json.logWriterUrl }}",
         "sendBody": true,
         "specifyBody": "json",
         "jsonBody": "={{ JSON.stringify($json) }}"
@@ -593,26 +635,38 @@
       "main": [
         [
           {
-            "node": "Check Breakfast Logged",
+            "node": "Fetch Breakfast YAML",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Check Breakfast Logged": {
+    "Fetch Breakfast YAML": {
       "main": [
         [
           {
-            "node": "Not Logged Yet?",
+            "node": "Check Breakfast Category",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Not Logged Yet?": {
+    "Check Breakfast Category": {
       "main": [
+        [
+          {
+            "node": "Is Breakfast Logged?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Breakfast Logged?": {
+      "main": [
+        [],
         [
           {
             "node": "Prompt Breakfast",
@@ -626,26 +680,38 @@
       "main": [
         [
           {
-            "node": "Check Lunch Logged",
+            "node": "Fetch Lunch YAML",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Check Lunch Logged": {
+    "Fetch Lunch YAML": {
       "main": [
         [
           {
-            "node": "Lunch Not Logged Yet?",
+            "node": "Check Lunch Category",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Lunch Not Logged Yet?": {
+    "Check Lunch Category": {
       "main": [
+        [
+          {
+            "node": "Is Lunch Logged?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Lunch Logged?": {
+      "main": [
+        [],
         [
           {
             "node": "Prompt Lunch",
@@ -659,26 +725,38 @@
       "main": [
         [
           {
-            "node": "Check Dinner Logged",
+            "node": "Fetch Dinner YAML",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Check Dinner Logged": {
+    "Fetch Dinner YAML": {
       "main": [
         [
           {
-            "node": "Dinner Not Logged Yet?",
+            "node": "Check Dinner Category",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Dinner Not Logged Yet?": {
+    "Check Dinner Category": {
       "main": [
+        [
+          {
+            "node": "Is Dinner Logged?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Dinner Logged?": {
+      "main": [
+        [],
         [
           {
             "node": "Prompt Dinner",
