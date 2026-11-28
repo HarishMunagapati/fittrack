@@ -1,4 +1,5 @@
 import json
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -146,6 +147,20 @@ class WorkflowTests(unittest.TestCase):
         self.assertEqual(self._targets("Is Cleanup Action?"), ["Delete Cleanup Photo"])
         self.assertEqual(self._targets("Cleanup Expired Photos"), ["Find Expired Photos"])
         self.assertEqual(self._targets("Find Expired Photos"), ["Delete Expired Photo"])
+
+
+class DiagramTests(unittest.TestCase):
+    def test_committed_diagram_is_current(self):
+        root = Path(__file__).resolve().parent.parent
+        generated = subprocess.run(
+            [sys.executable, str(root / "n8n" / "workflows" / "diagram.py")],
+            cwd=root,
+            capture_output=True,
+            text=True,
+            check=True,
+        ).stdout
+        committed = (root / "docs" / "workflow-diagram.md").read_text(encoding="utf-8")
+        self.assertEqual(generated, committed, "run: python3 n8n/workflows/diagram.py > docs/workflow-diagram.md")
 
 
 if __name__ == "__main__":

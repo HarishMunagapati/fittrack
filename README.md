@@ -70,12 +70,13 @@ docker run ... n8n
 - Env vars (n8n **Settings → Variables** or environment): `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, `GITHUB_OWNER`, `GITHUB_REPO`, `GITHUB_PAT`, `FREELLMAPI_URL`, `LLM_MODEL`.
 - Credentials: bind a Telegram API credential to the Telegram nodes and a GitHub API credential to the GitHub nodes.
 - Set the n8n instance/workflow timezone (`GENERIC_TIMEZONE` or workflow settings) to your local zone. `$now` decides both the log date and the meal time.
+- Run one production execution at a time (`N8N_CONCURRENCY_PRODUCTION_LIMIT=1`; in queue mode, one worker or the limit on every worker) so the 1-minute poll and the hourly photo sweep never overlap. Overlapping polls can process the same Telegram update, and the later write can overwrite the earlier meal.
 - If the bot previously used a webhook, delete it before polling or `getUpdates` returns `409 Conflict`: `curl "https://api.telegram.org/bot<TOKEN>/deleteWebhook"`.
 - Register the command list once so `/menu`, `/today`, `/undo`, and `/help` appear in Telegram: run the **Set Bot Commands** manual trigger in the workflow (or call `setMyCommands` yourself).
 - Meal photos are committed to this repo. If the repo is public, the photos are public too — use a private repo or skip photo intake.
 - A photo is uploaded as soon as vision runs. If you abandon the confirmation (send `/menu`, start another meal, or go quiet for 30 minutes), the image is deleted — checked on the next message and by an hourly sweep.
 
-See [`docs/telegram-agent-redesign.md`](docs/telegram-agent-redesign.md) for the full n8n-based design.
+See [`docs/telegram-agent-redesign.md`](docs/telegram-agent-redesign.md) for the full n8n-based design and [`docs/workflow-diagram.md`](docs/workflow-diagram.md) for the node-by-node workflow diagram.
 
 - Dashboard: <http://localhost:8081/index.html>
 - Daily logs: <http://localhost:8081/logs.html>
