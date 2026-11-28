@@ -3,40 +3,12 @@
   "nodes": [
     {
       "parameters": {
-        "assignments": {
-          "assignment": [
-            {
-              "name": "chatId",
-              "value": "REPLACE_WITH_YOUR_CHAT_ID",
-              "type": "string"
-            },
-            {
-              "name": "githubOwner",
-              "value": "REPLACE_WITH_GITHUB_OWNER",
-              "type": "string"
-            },
-            {
-              "name": "githubRepo",
-              "value": "REPLACE_WITH_GITHUB_REPO",
-              "type": "string"
-            },
-            {
-              "name": "freellmapiUrl",
-              "value": "https://api.freellmapi.com/v1/chat/completions",
-              "type": "string"
-            },
-            {
-              "name": "logWriterUrl",
-              "value": "http://localhost:5000",
-              "type": "string"
-            }
-          ]
-        }
+        "jsCode": "return [{\n  json: {\n    chatId: \"REPLACE_WITH_YOUR_CHAT_ID\",\n    githubOwner: \"REPLACE_WITH_GITHUB_OWNER\",\n    githubRepo: \"REPLACE_WITH_GITHUB_REPO\",\n    freellmapiUrl: \"https://api.freellmapi.com/v1/chat/completions\",\n    logWriterUrl: \"http://localhost:5000\"\n  }\n}];"
       },
       "id": "config_node",
       "name": "Config",
-      "type": "n8n-nodes-base.set",
-      "typeVersion": 3.2,
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
       "position": [
         50,
         50
