@@ -47,6 +47,10 @@
     <div class="log-filters">
       <input type="search" id="log-search" placeholder="Search meals, workouts, notes…" aria-label="Search logs">
       <select id="log-month" aria-label="Filter by month"></select>
+      <label style="display:flex;align-items:center;gap:0.3rem;font-size:0.85rem;">
+        <input type="checkbox" id="show-images" checked style="width:16px;height:16px;">
+        Images
+      </label>
       <span class="log-count" id="log-count"></span>
     </div>
     <div id="logs-container"><p class="empty-logs">Loading logs...</p></div>
@@ -106,13 +110,15 @@
         container.innerHTML = '<p class="empty-logs">No logs match this filter.</p>';
         return;
       }
+      const showImages = document.getElementById('show-images').checked;
 
       container.innerHTML = logs.map(log => {
         const mealRows = (log.meals || []).map(m => {
           const items = m.items && m.items.length ? m.items : [{ food: '—', portion: '', calories: 0, protein: 0 }];
           // Support multiple images via m.images array (pipe-delimited in YAML, split in build.py).
-          const displayImages = m.images || (m.image ? [m.image] : []);
-          const imgHtml = displayImages.map(img => `<img class="meal-thumb" src="${escAttr(img)}" alt="${escAttr(m.category)} photo ${img}" loading="lazy">`).join('');
+          const displayImages = showImages && (m.images && m.images.length ? m.images : (m.image ? [m.image] : []));
+          const imgHtml = displayImages && displayImages.length ? 
+            displayImages.map(img => `<img class="meal-thumb" src="${escAttr(img)}" alt="${escAttr(m.category)} photo ${img}" loading="lazy">`).join('') : '';
           return items.map((it, i) => `
             <tr>
               ${i === 0 ? `<td rowspan="${items.length}" class="meal-cell"><strong>${esc(m.category)}</strong>${m.time ? `<div style="font-size:0.7rem; color:var(--muted); font-weight:600; margin-top:0.1rem;">${esc(m.time)}</div>` : ''}<div class="meal-total">${(m.calories ?? 0).toLocaleString()} kcal · ${m.protein ?? 0} g</div>${imgHtml}</td>` : ''}
@@ -191,6 +197,16 @@
       loadLogs();
       document.getElementById('log-search').addEventListener('input', applyFilters);
       document.getElementById('log-month').addEventListener('change', applyFilters);
+      document.getElementById('show-images').addEventListener('change', () => {
+        const query = document.getElementById('log-search').value.trim().toLowerCase();
+        const month = document.getElementById('log-month').value;
+        const allLogs = Array.isArray(allLogs) ? allLogs : [];
+        const filtered = allLogs.filter(log => {
+          if (month && !(log.date || '').startsWith(month)) return false;
+          return !query || searchText(log).includes(query);
+        });
+        renderLogs(filtered);
+      });
     });
   </script>
 </body>
