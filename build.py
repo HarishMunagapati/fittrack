@@ -103,6 +103,7 @@ def parse(path):
         items = meal_items(meal)
         meals.append({
             "category": str(meal["category"]),
+            "time": str(meal.get("time", "")),
             "items": items,
             "calories": sum(i["calories"] for i in items),
             "protein": sum(i["protein"] for i in items),

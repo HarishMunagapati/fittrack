@@ -41,6 +41,7 @@
     "meals": [
       {
         "category": "Breakfast",
+        "time": "",
         "items": [
           {
             "food": "Rolled Oats",
@@ -66,6 +67,7 @@
       },
       {
         "category": "Lunch",
+        "time": "",
         "items": [
           {
             "food": "Grilled Chicken Breast",
@@ -91,6 +93,7 @@
       },
       {
         "category": "Dinner",
+        "time": "",
         "items": [
           {
             "food": "Baked Salmon",
@@ -116,6 +119,7 @@
       },
       {
         "category": "Snacks",
+        "time": "",
         "items": [
           {
             "food": "Greek Yogurt",
