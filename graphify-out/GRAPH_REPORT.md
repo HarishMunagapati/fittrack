@@ -1,17 +1,17 @@
 # Graph Report - site-hfitness  (2026-11-28)
 
 ## Corpus Check
-- 14 files · ~15,413 words
+- 14 files · ~16,189 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 3 file(s) not represented in the graph (top: .example 1, (none) 1, .css 1)
 
 ## Summary
-- 184 nodes · 263 edges · 13 communities (10 shown, 3 thin omitted)
+- 186 nodes · 267 edges · 16 communities (13 shown, 3 thin omitted)
 - Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 3 edges (avg confidence: 0.88)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `57c4f941`
+- Built from commit: `018a8a55`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -28,18 +28,21 @@
 - FitTrack 🏋️‍♂️📊
 - 5. Interaction design
 - BuildTests
+- renderAll
+- setGlobalTimeframe
+- daysAgo
 
 ## God Nodes (most connected - your core abstractions)
 1. `Telegram Daily Check-In Agent — Redesign Document` - 14 edges
-2. `renderAll()` - 12 edges
-3. `BuildTests` - 11 edges
+2. `BuildTests` - 13 edges
+3. `renderAll()` - 12 edges
 4. `parse()` - 9 edges
 5. `setText()` - 8 edges
 6. `renderAdherenceChart()` - 8 edges
 7. `renderMultiChart()` - 8 edges
 8. `5. Interaction design` - 8 edges
 9. `main()` - 7 edges
-10. `meals` - 7 edges
+10. `FitTrack 🏋️‍♂️📊` - 7 edges
 
 ## Surprising Connections (you probably didn't know these)
 - `☁️ Deployment` --references--> `main()`  [INFERRED]
@@ -48,7 +51,7 @@
 ## Import Cycles
 - None detected.
 
-## Communities (13 total, 3 thin omitted)
+## Communities (16 total, 3 thin omitted)
 
 ### Community 0 - "Telegram Daily Check-In Agent — Redesign Document"
 Cohesion: 0.09
@@ -59,8 +62,8 @@ Cohesion: 0.08
 Nodes (25): activities, achieved, metric, target, body_fat, calories, calories_target, carbs (+17 more)
 
 ### Community 2 - "scripts.js"
-Cohesion: 0.12
-Nodes (32): activeData, activeGraphData, adherencePointCache, adherenceVisibility, applyCustomRange(), avg(), chartPointCache, daysAgo() (+24 more)
+Cohesion: 0.14
+Nodes (11): activeData, activeGraphData, adherencePointCache, adherenceVisibility, chartPointCache, esc(), masterGraphHistory, positive() (+3 more)
 
 ### Community 5 - "UI Review — FitTrack Dashboard"
 Cohesion: 0.33
@@ -90,6 +93,18 @@ Nodes (9): 📝 Add a daily log, ☁️ Deployment, 🌟 Features, FitTrack 🏋
 Cohesion: 0.25
 Nodes (8): 5.1 Proactive prompts (via n8n), 5.2 Wizard steps, 5.3 Commands, 5.4 Rules, 5.5 Meal photo intake (Phase 2, via n8n), 5.6 Missed prompts / silent days, 5.7 Custom menu (optional), 5. Interaction design
 
+### Community 13 - "renderAll"
+Cohesion: 0.40
+Nodes (10): avg(), latestValue(), recentEntries(), renderAll(), renderBody(), renderCalories(), renderMacros(), renderSteps() (+2 more)
+
+### Community 14 - "setGlobalTimeframe"
+Cohesion: 0.40
+Nodes (6): applyCustomRange(), emptyView(), loadData(), localDate(), setGlobalTimeframe(), summarize()
+
+### Community 15 - "daysAgo"
+Cohesion: 0.60
+Nodes (5): daysAgo(), logStreak(), renderAdherence(), stepStreak(), waterStreak()
+
 ## Knowledge Gaps
 - **3 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
@@ -97,14 +112,14 @@ Nodes (8): 5.1 Proactive prompts (via n8n), 5.2 Wizard steps, 5.3 Commands, 5.4 
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `Telegram Daily Check-In Agent — Redesign Document` connect `Telegram Daily Check-In Agent — Redesign Document` to `FitTrack 🏋️‍♂️📊`, `5. Interaction design`?**
-  _High betweenness centrality (0.111) - this node is a cross-community bridge._
+  _High betweenness centrality (0.112) - this node is a cross-community bridge._
 - **Should `Telegram Daily Check-In Agent — Redesign Document` be split into smaller, more focused modules?**
   _Cohesion score 0.08695652173913043 - nodes in this community are weakly interconnected._
 - **Why does `main()` connect `build.py` to `FitTrack 🏋️‍♂️📊`?**
-  _High betweenness centrality (0.094) - this node is a cross-community bridge._
+  _High betweenness centrality (0.097) - this node is a cross-community bridge._
 - **Should `2026-11-27.yaml` be split into smaller, more focused modules?**
   _Cohesion score 0.07692307692307693 - nodes in this community are weakly interconnected._
 - **Should `scripts.js` be split into smaller, more focused modules?**
-  _Cohesion score 0.12380952380952381 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.14285714285714285 - nodes in this community are weakly interconnected._
 - **Should `deploy.yml` be split into smaller, more focused modules?**
   _Cohesion score 0.13333333333333333 - nodes in this community are weakly interconnected._

@@ -62,6 +62,7 @@ docker run ... n8n
 - Polling, not webhooks: a 1-minute schedule calls Telegram `getUpdates` (offset kept in workflow static data), so it works behind a firewall with no public HTTPS URL.
 - Log writing is serverless: n8n fetches `logs/YYYY-MM-DD.yaml` from GitHub, appends the meal, and commits/pushes through the GitHub API. No host webhook or local git.
 - Each meal entry stores a `time` (auto, or typed as a `HH:mm | Name | Cals | Prot` prefix).
+- Meal photos are uploaded to `media/YYYY-MM-DD/` through the GitHub API and linked from the meal's `image` field; the Logs page shows a thumbnail.
 - Env vars (n8n **Settings → Variables** or environment): `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, `GITHUB_OWNER`, `GITHUB_REPO`, `GITHUB_PAT`, `FREELLMAPI_URL`, `LLM_MODEL`.
 - Credentials: bind a Telegram API credential to the Telegram nodes and a GitHub API credential to the GitHub nodes.
 

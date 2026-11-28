@@ -408,7 +408,7 @@
     },
     {
       "parameters": {
-        "jsCode": "\nconst sd = $getWorkflowStaticData('global');\nsd.pending = sd.pending || {};\nconst out = [];\nconst timeRe = /^\\d{1,2}:\\d{2}$/;\nconst input = $input.all();\n\nfor (let idx = 0; idx < input.length; idx++) {\n  const msg = input[idx].json.message;\n  const chatId = String(msg.chat.id);\n  const text = (msg.text || '').trim();\n  const photos = Array.isArray(msg.photo) ? msg.photo : [];\n  const fileId = photos.length ? photos[photos.length - 1].file_id : null;\n\n  const push = (obj) => out.push({ json: obj, pairedItem: { item: idx } });\n\n  if (text === '/menu') {\n    delete sd.pending[chatId];\n    push({ action: 'menu', chatId });\n    continue;\n  }\n  const lm = text.match(/^Log (Breakfast|Lunch|Dinner|Snack)$/i);\n  if (lm) {\n    const category = lm[1][0].toUpperCase() + lm[1].slice(1).toLowerCase();\n    sd.pending[chatId] = { category, step: 'await_input' };\n    push({ action: 'ask', chatId, category });\n    continue;\n  }\n\n  const pend = sd.pending[chatId];\n\n  if (pend && pend.step === 'await_confirm') {\n    if (/^yes$/i.test(text)) {\n      const v = pend.vision;\n      delete sd.pending[chatId];\n      push({ action: 'log', chatId, category: pend.category, time: v.time,\n             items: v.items, calories: v.calories, protein: v.protein });\n      continue;\n    }\n    let p = text.split('|').map(s => s.trim());\n    if (/^no$/i.test(p[0])) p = p.slice(1);\n    let time = pend.vision.time;\n    let i = 0;\n    if (timeRe.test(p[0])) { time = p[0]; i = 1; }\n    const items = p[i] ? [p[i]] : pend.vision.items;\n    const sumC = pend.vision.calories.reduce((a, b) => a + (parseInt(b) || 0), 0);\n    const sumP = pend.vision.protein.reduce((a, b) => a + (parseInt(b) || 0), 0);\n    const calories = parseInt(p[i + 1]) || sumC;\n    const protein = parseInt(p[i + 2]) || sumP;\n    delete sd.pending[chatId];\n    push({ action: 'log', chatId, category: pend.category, time,\n           items, calories: [calories], protein: [protein] });\n    continue;\n  }\n\n  if (pend && pend.step === 'await_input') {\n    if (fileId) {\n      push({ action: 'vision', chatId, category: pend.category, fileId });\n      continue;\n    }\n    if (text) {\n      const p = text.split('|').map(s => s.trim());\n      let time = $now.format('HH:mm');\n      let i = 0;\n      if (timeRe.test(p[0])) { time = p[0]; i = 1; }\n      if (p.length >= i + 3) {\n        delete sd.pending[chatId];\n        push({ action: 'log', chatId, category: pend.category, time,\n               items: [p[i]], calories: [parseInt(p[i + 1]) || 0], protein: [parseInt(p[i + 2]) || 0] });\n        continue;\n      }\n      push({ action: 'hint', chatId });\n      continue;\n    }\n  }\n\n  push({ action: 'help', chatId });\n}\nreturn out;\n"
+        "jsCode": "\nconst sd = $getWorkflowStaticData('global');\nsd.pending = sd.pending || {};\nconst out = [];\nconst timeRe = /^\\d{1,2}:\\d{2}$/;\nconst input = $input.all();\n\nfor (let idx = 0; idx < input.length; idx++) {\n  const msg = input[idx].json.message;\n  const chatId = String(msg.chat.id);\n  const text = (msg.text || '').trim();\n  const photos = Array.isArray(msg.photo) ? msg.photo : [];\n  const fileId = photos.length ? photos[photos.length - 1].file_id : null;\n\n  const push = (obj) => out.push({ json: obj, pairedItem: { item: idx } });\n\n  if (text === '/menu') {\n    delete sd.pending[chatId];\n    push({ action: 'menu', chatId });\n    continue;\n  }\n  const lm = text.match(/^Log (Breakfast|Lunch|Dinner|Snack)$/i);\n  if (lm) {\n    const category = lm[1][0].toUpperCase() + lm[1].slice(1).toLowerCase();\n    sd.pending[chatId] = { category, step: 'await_input' };\n    push({ action: 'ask', chatId, category });\n    continue;\n  }\n\n  const pend = sd.pending[chatId];\n\n  if (pend && pend.step === 'await_confirm') {\n    if (/^yes$/i.test(text)) {\n      const v = pend.vision;\n      delete sd.pending[chatId];\n      push({ action: 'log', chatId, category: pend.category, time: v.time,\n             items: v.items, calories: v.calories, protein: v.protein,\n             image: v.image || '' });\n      continue;\n    }\n    let p = text.split('|').map(s => s.trim());\n    if (/^no$/i.test(p[0])) p = p.slice(1);\n    let time = pend.vision.time;\n    let i = 0;\n    if (timeRe.test(p[0])) { time = p[0]; i = 1; }\n    const items = p[i] ? [p[i]] : pend.vision.items;\n    const sumC = pend.vision.calories.reduce((a, b) => a + (parseInt(b) || 0), 0);\n    const sumP = pend.vision.protein.reduce((a, b) => a + (parseInt(b) || 0), 0);\n    const calories = parseInt(p[i + 1]) || sumC;\n    const protein = parseInt(p[i + 2]) || sumP;\n    delete sd.pending[chatId];\n    push({ action: 'log', chatId, category: pend.category, time,\n           items, calories: [calories], protein: [protein],\n           image: pend.vision.image || '' });\n    continue;\n  }\n\n  if (pend && pend.step === 'await_input') {\n    if (fileId) {\n      push({ action: 'vision', chatId, category: pend.category, fileId });\n      continue;\n    }\n    if (text) {\n      const p = text.split('|').map(s => s.trim());\n      let time = $now.format('HH:mm');\n      let i = 0;\n      if (timeRe.test(p[0])) { time = p[0]; i = 1; }\n      if (p.length >= i + 3) {\n        delete sd.pending[chatId];\n        push({ action: 'log', chatId, category: pend.category, time,\n               items: [p[i]], calories: [parseInt(p[i + 1]) || 0], protein: [parseInt(p[i + 2]) || 0] });\n        continue;\n      }\n      push({ action: 'hint', chatId });\n      continue;\n    }\n  }\n\n  push({ action: 'help', chatId });\n}\nreturn out;\n"
       },
       "id": "interpret_message",
       "name": "Interpret Message",
@@ -632,6 +632,20 @@
     },
     {
       "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "\nconst item = $input.item;\nconst bin = item.binary && item.binary.data;\nif (!bin || !bin.data) return { json: { imageBase64: '', imagePath: '' } };\nconst category = $('Interpret Message').item.json.category;\nconst path = 'media/' + $now.format('YYYY-MM-DD') + '/' +\n  category.toLowerCase() + '-' + $now.format('HHmmss') + '.jpg';\nreturn { json: { imageBase64: bin.data, imagePath: path }, binary: item.binary };\n"
+      },
+      "id": "prepare_image",
+      "name": "Prepare Image",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1900,
+        900
+      ]
+    },
+    {
+      "parameters": {
         "method": "POST",
         "url": "={{ $env.FREELLMAPI_URL }}",
         "sendHeaders": true,
@@ -645,7 +659,7 @@
             },
             {
               "name": "prompt",
-              "value": "=Estimate calories and protein for this {{ $('Interpret Message').item.json.category }} meal. Reply JSON only: {\"items\":[\"food\"],\"calories\":[100],\"protein\":[10]}"
+              "value": "=Analyze this {{ $('Interpret Message').item.json.category }} meal photo. Reply with ONLY a JSON object, no markdown: {\"items\":[\"food\"],\"calories\":[100],\"protein\":[10]}. One entry per food item; calories in kcal, protein in grams; arrays must be the same length."
             }
           ]
         },
@@ -657,7 +671,7 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.1,
       "position": [
-        1900,
+        2100,
         900
       ],
       "credentials": {
@@ -669,21 +683,58 @@
     },
     {
       "parameters": {
-        "jsCode": "\nconst src = $('Interpret Message').item.json;\nlet data = $json || {};\nif (data.choices && data.choices[0] && data.choices[0].message) {\n  const c = data.choices[0].message.content;\n  try { data = typeof c === 'string' ? JSON.parse(c) : c; } catch (e) { data = {}; }\n}\nconst items = Array.isArray(data.items) ? data.items : (data.items ? [data.items] : ['Meal']);\nconst calories = Array.isArray(data.calories) ? data.calories : [parseInt(data.calories) || 0];\nconst protein = Array.isArray(data.protein) ? data.protein : [parseInt(data.protein) || 0];\nconst time = $now.format('HH:mm');\nconst sd = $getWorkflowStaticData('global');\nsd.pending = sd.pending || {};\nsd.pending[src.chatId] = { category: src.category, step: 'await_confirm',\n  vision: { items, calories, protein, time } };\nreturn [{ json: { chatId: src.chatId, category: src.category, items, calories, protein, time } }];\n"
+        "method": "PUT",
+        "url": "=https://api.github.com/repos/{{ $env.GITHUB_OWNER }}/{{ $env.GITHUB_REPO }}/contents/{{ $('Prepare Image').item.json.imagePath }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.GITHUB_PAT }}"
+            },
+            {
+              "name": "Accept",
+              "value": "application/vnd.github+json"
+            },
+            {
+              "name": "X-GitHub-Api-Version",
+              "value": "2022-11-28"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ message: 'Add meal photo ' + $('Prepare Image').item.json.imagePath, content: $('Prepare Image').item.json.imageBase64 }) }}",
+        "options": {}
+      },
+      "id": "store_image",
+      "name": "Store Image",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [
+        2300,
+        900
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "\nconst src = $('Interpret Message').item.json;\n\n// Normalize the provider response: OpenAI-style choices[].message.content, a raw\n// JSON string, or a plain object. Strip markdown fences and any chatter around it.\nlet raw = $('Vision Analysis').item.json || {};\nif (raw.choices && raw.choices[0] && raw.choices[0].message) raw = raw.choices[0].message.content;\nif (raw && typeof raw === 'object' && raw.content !== undefined) raw = raw.content;\nlet text = typeof raw === 'string' ? raw : JSON.stringify(raw);\ntext = text.trim().replace(/^```(?:json)?/i, '').replace(/```$/, '').trim();\nconst s = text.indexOf('{');\nconst e = text.lastIndexOf('}');\nif (s !== -1 && e > s) text = text.slice(s, e + 1);\nlet data = {};\ntry { data = JSON.parse(text); } catch (err) { data = {}; }\n\nconst arr = v => Array.isArray(v) ? v : (v === undefined || v === null || v === '' ? [] : [v]);\nlet items = arr(data.items || data.food).map(x => String(x).trim()).filter(Boolean);\nlet calories = arr(data.calories || data.kcal).map(x => Math.round(Number(x) || 0));\nlet protein = arr(data.protein).map(x => Math.round(Number(x) || 0));\nconst failed = items.length === 0;\nconst n = Math.max(items.length, calories.length, protein.length, 1);\nwhile (items.length < n) items.push('Item ' + (items.length + 1));\nwhile (calories.length < n) calories.push(0);\nwhile (protein.length < n) protein.push(0);\n\n// Only link the photo when GitHub actually stored it.\nconst stored = $input.item.json || {};\nconst image = stored.content && stored.content.path ? stored.content.path : '';\n\nconst time = $now.format('HH:mm');\nconst sd = $getWorkflowStaticData('global');\nsd.pending = sd.pending || {};\nsd.pending[src.chatId] = { category: src.category, step: 'await_confirm',\n  vision: { items, calories, protein, time, image } };\nreturn { json: { chatId: src.chatId, category: src.category, items, calories, protein,\n                 time, image, failed } };\n"
       },
       "id": "parse_vision",
       "name": "Parse Vision",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2100,
+        2500,
         900
       ]
     },
     {
       "parameters": {
         "chatId": "={{ $json.chatId }}",
-        "text": "=Vision says: {{ $json.items.join(', ') }} \u2014 {{ $json.calories.join('+') }} kcal, {{ $json.protein.join('+') }} g protein.\nIs this correct? Reply *Yes* or *No | Name | Cals | Prot*."
+        "text": "={{ $json.failed ? 'I could not read that photo. Reply: Name | Calories | Protein' : 'Vision says: ' + $json.items.join(', ') + ' \u2014 ' + $json.calories.join('+') + ' kcal, ' + $json.protein.join('+') + ' g protein.\\nIs this correct? Reply *Yes* or *No | Name | Cals | Prot*.' }}"
       },
       "id": "confirm_vision",
       "name": "Confirm Vision",
@@ -726,7 +777,8 @@
     },
     {
       "parameters": {
-        "jsCode": "\nconst src = $('Interpret Message').item.json;\nconst today = $now.format('YYYY-MM-DD');\nconst category = src.category;\nconst mealTime = src.time || $now.format('HH:mm');\nconst itemsArr = Array.isArray(src.items) ? src.items : [src.items];\nconst calsArr = Array.isArray(src.calories) ? src.calories : [src.calories];\nconst protArr = Array.isArray(src.protein) ? src.protein : [src.protein];\nconst portions = itemsArr.map(() => '1 serving');\nconst newMeal = '  - category: ' + category + '\\n' +\n  '    time: \"' + mealTime + '\"\\n' +\n  '    items: [' + itemsArr.map(x => JSON.stringify(String(x))).join(', ') + ']\\n' +\n  '    portion: [' + portions.map(x => JSON.stringify(x)).join(', ') + ']\\n' +\n  '    calories: [' + calsArr.join(', ') + ']\\n' +\n  '    protein: [' + protArr.join(', ') + ']\\n';\n\nlet old = '';\nlet sha;\nif ($json && $json.content) {\n  old = Buffer.from($json.content, 'base64').toString('utf-8');\n  sha = $json.sha;\n}\n\nlet updated;\nconst emptyMeals = /^meals:\\s*\\[\\s*\\]\\s*$/m;\nconst bareMeals = /^meals:\\s*$/m;\nif (emptyMeals.test(old)) {\n  updated = old.replace(emptyMeals, 'meals:\\n' + newMeal.replace(/\\n$/, ''));\n} else if (bareMeals.test(old)) {\n  updated = old.replace(bareMeals, 'meals:\\n' + newMeal.replace(/\\n$/, ''));\n} else if (old.trim()) {\n  updated = old.replace(/\\s*$/, '') + '\\nmeals:\\n' + newMeal;\n} else {\n  updated = '# Daily Log for ' + today + '\\ndate: ' + today + '\\nmeals:\\n' + newMeal;\n}\n\nreturn [{ json: { newContent: updated, sha: sha, hasFile: !!sha } }];\n"
+        "mode": "runOnceForEachItem",
+        "jsCode": "\nconst src = $('Interpret Message').item.json;\nconst today = $now.format('YYYY-MM-DD');\nconst category = src.category;\nconst mealTime = src.time || $now.format('HH:mm');\nconst itemsArr = Array.isArray(src.items) ? src.items : [src.items];\nconst calsArr = Array.isArray(src.calories) ? src.calories : [src.calories];\nconst protArr = Array.isArray(src.protein) ? src.protein : [src.protein];\nconst portions = itemsArr.map(() => '1 serving');\nconst image = src.image ? String(src.image) : '';\nconst totalCalories = calsArr.reduce((a, b) => a + (parseInt(b) || 0), 0);\nconst totalProtein = protArr.reduce((a, b) => a + (parseInt(b) || 0), 0);\nconst newMeal = '  - category: ' + category + '\\n' +\n  '    time: \"' + mealTime + '\"\\n' +\n  '    items: [' + itemsArr.map(x => JSON.stringify(String(x))).join(', ') + ']\\n' +\n  '    portion: [' + portions.map(x => JSON.stringify(x)).join(', ') + ']\\n' +\n  '    calories: [' + calsArr.join(', ') + ']\\n' +\n  '    protein: [' + protArr.join(', ') + ']\\n' +\n  (image ? '    image: ' + JSON.stringify(image) + '\\n' : '');\n\nlet old = '';\nlet sha;\nif ($json && $json.content) {\n  old = Buffer.from($json.content, 'base64').toString('utf-8');\n  sha = $json.sha;\n}\n\nlet updated;\nconst lines = old.split('\\n');\nconst idx = lines.findIndex(l => /^meals:\\s*(\\[\\s*\\])?\\s*$/.test(l));\nif (!old.trim()) {\n  updated = '# Daily Log for ' + today + '\\ndate: ' + today + '\\nmeals:\\n' + newMeal;\n} else if (idx === -1) {\n  updated = old.replace(/\\s*$/, '') + '\\nmeals:\\n' + newMeal;\n} else {\n  // Append inside the existing meals block, so earlier meals stay in order.\n  lines[idx] = 'meals:';\n  let end = idx;\n  for (let i = idx + 1; i < lines.length; i++) {\n    if (/^\\s+\\S/.test(lines[i])) end = i;\n    else if (lines[i].trim() !== '') break;\n  }\n  const before = lines.slice(0, idx + 1);\n  const block = lines.slice(idx + 1, end + 1);\n  const after = lines.slice(end + 1);\n  updated = before.concat(block, newMeal.replace(/\\n$/, '').split('\\n'), after).join('\\n');\n}\n\nreturn { json: { newContent: updated, sha: sha, hasFile: !!sha, category, time: mealTime,\n                 items: itemsArr, totalCalories, totalProtein, chatId: src.chatId } };\n"
       },
       "id": "merge_yaml",
       "name": "Merge YAML",
@@ -781,7 +833,8 @@
         "githubApi": {
           "id": "github-cred-id"
         }
-      }
+      },
+      "onError": "continueErrorOutput"
     },
     {
       "parameters": {
@@ -805,6 +858,45 @@
       "credentials": {
         "githubApi": {
           "id": "github-cred-id"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Merge YAML').item.json.chatId }}",
+        "text": "={{ '\u2705 Logged ' + $('Merge YAML').item.json.category + ' at ' + $('Merge YAML').item.json.time + ': ' + $('Merge YAML').item.json.items.join(', ') + ' \u2014 ' + $('Merge YAML').item.json.totalCalories + ' kcal, ' + $('Merge YAML').item.json.totalProtein + ' g protein' }}"
+      },
+      "id": "log_confirmation",
+      "name": "Log Confirmation",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.1,
+      "position": [
+        2100,
+        600
+      ],
+      "credentials": {
+        "telegramApi": {
+          "id": "telegram-api-credential"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Merge YAML').item.json.chatId }}",
+        "text": "\u274c Could not save your meal to GitHub. Please try again."
+      },
+      "id": "log_failed",
+      "name": "Log Failed",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.1,
+      "position": [
+        2100,
+        700
+      ],
+      "credentials": {
+        "telegramApi": {
+          "id": "telegram-api-credential"
         }
       }
     },
@@ -1125,6 +1217,17 @@
       "main": [
         [
           {
+            "node": "Prepare Image",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Image": {
+      "main": [
+        [
+          {
             "node": "Vision Analysis",
             "type": "main",
             "index": 0
@@ -1133,6 +1236,17 @@
       ]
     },
     "Vision Analysis": {
+      "main": [
+        [
+          {
+            "node": "Store Image",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Store Image": {
       "main": [
         [
           {
@@ -1188,6 +1302,42 @@
         [
           {
             "node": "Create GitHub File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update GitHub File": {
+      "main": [
+        [
+          {
+            "node": "Log Confirmation",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Log Failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create GitHub File": {
+      "main": [
+        [
+          {
+            "node": "Log Confirmation",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Log Failed",
             "type": "main",
             "index": 0
           }

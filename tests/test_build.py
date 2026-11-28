@@ -77,6 +77,23 @@ class BuildTests(unittest.TestCase):
         self.assertFalse(errors)
         self.assertEqual(entry["meals"][0]["time"], "12:30")
 
+    def test_meal_image_path_kept(self):
+        entry, errors = self._parse(
+            "2026-12-03.yaml",
+            "date: 2026-12-03\nmeals:\n  - category: Lunch\n    items: [Chicken]\n    calories: [400]\n"
+            "    image: media/2026-12-03/lunch-123000.jpg\n",
+        )
+        self.assertFalse(errors)
+        self.assertEqual(entry["meals"][0]["image"], "media/2026-12-03/lunch-123000.jpg")
+
+    def test_meal_without_image_defaults_empty(self):
+        entry, errors = self._parse(
+            "2026-12-04.yaml",
+            "date: 2026-12-04\nmeals:\n  - category: Lunch\n    items: [Chicken]\n    calories: [400]\n",
+        )
+        self.assertFalse(errors)
+        self.assertEqual(entry["meals"][0]["image"], "")
+
 
 if __name__ == "__main__":
     unittest.main()
