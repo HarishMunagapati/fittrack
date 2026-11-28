@@ -337,7 +337,8 @@
         "updates": [
           "message"
         ],
-        "updateMethod": "polling"
+        "polling": true,
+        "webhook": "no"
       },
       "id": "tg_trigger",
       "name": "Telegram Trigger",
