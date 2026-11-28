@@ -45,6 +45,15 @@ def as_list(value):
     return [value] if value else []
 
 
+def meal_time(value):
+    """Normalize a meal time to 'HH:MM'. YAML reads '12:00' as sexagesimal int 720."""
+    if value is None or value == "" or isinstance(value, bool):
+        return ""
+    if isinstance(value, int):
+        return f"{value // 60:02d}:{value % 60:02d}"
+    return str(value)
+
+
 def meal_items(meal):
     foods = meal.get("items") or []
     portions = as_list(meal.get("portion"))
@@ -103,18 +112,24 @@ def parse(path):
         items = meal_items(meal)
         meals.append({
             "category": str(meal["category"]),
-            "time": str(meal.get("time", "")),
+            "time": meal_time(meal.get("time")),
             "items": items,
             "calories": sum(i["calories"] for i in items),
             "protein": sum(i["protein"] for i in items),
         })
 
+    # When meals exist, their item sums are the truth. Top-level totals are only a
+    # fallback for days logged without a meals list, so appended meals never go stale.
     calories = doc.get("calories")
-    if calories is None:
+    if meals:
+        calories = sum(m["calories"] for m in meals)
+    elif calories is None:
         calories = sum_meals(doc.get("meals"))
 
     protein = doc.get("protein")
-    if protein is None:
+    if meals:
+        protein = sum(m["protein"] for m in meals)
+    elif protein is None:
         protein = sum(m["protein"] for m in meals)
 
     activities = doc.get("activities")

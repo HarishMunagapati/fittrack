@@ -18,9 +18,9 @@
     "semantic_hash": ""
   },
   "data.json": {
-    "mtime": 1795847738.3625424,
-    "seen": 1795847740.8335204,
-    "ast_hash": "6d6cb92dbbd12c7e5033304053001acd",
+    "mtime": 1795849160.7224028,
+    "seen": 1795849167.5463903,
+    "ast_hash": "19b94c8740fcbdb579295821bf684449",
     "semantic_hash": ""
   },
   "logs.html": {
@@ -36,21 +36,21 @@
     "semantic_hash": ""
   },
   "README.md": {
-    "mtime": 1795789718.4504771,
-    "seen": 1795789730.7548444,
-    "ast_hash": "ff216b81955c2b45f0466053e5c27672",
+    "mtime": 1795849143.8060825,
+    "seen": 1795849167.5464044,
+    "ast_hash": "148d16a5aa75e58bd547e0066a2f73d9",
     "semantic_hash": ""
   },
   "build.py": {
-    "mtime": 1795847585.2915409,
-    "seen": 1795847740.8335164,
-    "ast_hash": "312fd0c55024dd52d8b91e9c3d1ae88a",
+    "mtime": 1795849065.646002,
+    "seen": 1795849167.5463865,
+    "ast_hash": "1dd6d61ff5f974ea6ecc3a381e013883",
     "semantic_hash": ""
   },
   "logs/2026-11-27.yaml": {
-    "mtime": 1795782750.2782795,
-    "seen": 1795783048.6180186,
-    "ast_hash": "b29190c58518d071844555e632452155",
+    "mtime": 1795849079.8461983,
+    "seen": 1795849167.5463922,
+    "ast_hash": "bb2dd6ac1e64b299136765ff3f15c6bf",
     "semantic_hash": ""
   },
   "docs/telegram-agent-redesign.md": {
@@ -66,8 +66,8 @@
     "semantic_hash": ""
   },
   "profile.json": {
-    "mtime": 1795847738.3627331,
-    "seen": 1795847740.83353,
+    "mtime": 1795849160.722599,
+    "seen": 1795849167.546395,
     "ast_hash": "08bcf8c7e8aba3795a6acead330d7b27",
     "semantic_hash": ""
   },
@@ -84,15 +84,15 @@
     "semantic_hash": ""
   },
   "n8n/workflows/fittrack.json": {
-    "mtime": 1795846474.3371851,
-    "seen": 1795846478.4721498,
-    "ast_hash": "6e2e087ca50f48fc0eb5bc7819d3d6d9",
+    "mtime": 1795849154.8162346,
+    "seen": 1795849167.5463939,
+    "ast_hash": "844c6c0aaae99a6af629ab3b39d991c3",
     "semantic_hash": ""
   },
   "tests/test_build.py": {
-    "mtime": 1795789446.2447207,
-    "seen": 1795789457.9039943,
-    "ast_hash": "612aad3fa2d7871278e4aeaeba38c37e",
+    "mtime": 1795849072.6010983,
+    "seen": 1795849167.5464,
+    "ast_hash": "ce0bd5fe9f3bb876dbe38db2fae62032",
     "semantic_hash": ""
   },
   "update_env.py": {

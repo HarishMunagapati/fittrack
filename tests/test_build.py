@@ -1,4 +1,6 @@
 import sys
+import tempfile
+import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
@@ -6,42 +8,75 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import build  # noqa: E402
 
 
-def _write(tmp_path, name, content):
-    p = tmp_path / name
+def _write(tmp, name, content):
+    p = Path(tmp) / name
     p.write_text(content, encoding="utf-8")
     return str(p)
 
 
-def test_meal_calories_sum_when_day_total_missing(tmp_path):
-    path = _write(tmp_path, "2026-11-27.yaml", "date: 2026-11-27\nmeals:\n  - category: Breakfast\n    items: [Rolled Oats, Honey]\n    calories: [300, 50]\n")
-    entry, errors = build.parse(path)
-    assert not errors
-    assert entry["calories"] == 350
+class BuildTests(unittest.TestCase):
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+
+    def tearDown(self):
+        self._tmp.cleanup()
+
+    def _parse(self, name, content):
+        return build.parse(_write(self._tmp.name, name, content))
+
+    def test_meal_calories_sum_when_day_total_missing(self):
+        entry, errors = self._parse(
+            "2026-11-27.yaml",
+            "date: 2026-11-27\nmeals:\n  - category: Breakfast\n    items: [Rolled Oats, Honey]\n    calories: [300, 50]\n",
+        )
+        self.assertFalse(errors)
+        self.assertEqual(entry["calories"], 350)
+
+    def test_meal_calories_scalar_is_supported(self):
+        entry, errors = self._parse(
+            "2026-11-27.yaml",
+            "date: 2026-11-27\nmeals:\n  - category: Breakfast\n    items: [Rolled Oats]\n    calories: 450\n",
+        )
+        self.assertFalse(errors)
+        self.assertEqual(entry["calories"], 450)
+
+    def test_protein_falls_back_to_meal_items(self):
+        entry, errors = self._parse(
+            "2026-11-28.yaml",
+            "date: 2026-11-28\nmeals:\n  - category: Lunch\n    items: [Chicken, Rice]\n    calories: [400, 60]\n    protein: [40, 8]\n",
+        )
+        self.assertFalse(errors)
+        self.assertEqual(entry["protein"], 48)
+
+    def test_bad_date_reports_error(self):
+        entry, errors = self._parse("2026-11-29.yaml", "date: 2026/11/29\n")
+        self.assertTrue(errors)
+        self.assertIn("date must be YYYY-MM-DD", errors[0])
+
+    def test_workout_calories_sum(self):
+        entry, errors = self._parse(
+            "2026-11-30.yaml",
+            "date: 2026-11-30\ncalories: 2000\nworkouts:\n  - exercise: Running\n    duration: 30\n    intensity: Moderate\n    calories: 350\n",
+        )
+        self.assertFalse(errors)
+        self.assertEqual(entry["netCalories"], 1650)
+
+    def test_meal_time_string_kept(self):
+        entry, errors = self._parse(
+            "2026-12-01.yaml",
+            "date: 2026-12-01\nmeals:\n  - category: Breakfast\n    time: '08:00'\n    items: [Oats]\n    calories: [300]\n",
+        )
+        self.assertFalse(errors)
+        self.assertEqual(entry["meals"][0]["time"], "08:00")
+
+    def test_meal_time_sexagesimal_int_normalized(self):
+        entry, errors = self._parse(
+            "2026-12-02.yaml",
+            "date: 2026-12-02\nmeals:\n  - category: Lunch\n    time: 12:30\n    items: [Chicken]\n    calories: [400]\n",
+        )
+        self.assertFalse(errors)
+        self.assertEqual(entry["meals"][0]["time"], "12:30")
 
 
-def test_meal_calories_scalar_is_supported(tmp_path):
-    path = _write(tmp_path, "2026-11-27.yaml", "date: 2026-11-27\nmeals:\n  - category: Breakfast\n    items: [Rolled Oats]\n    calories: 450\n")
-    entry, errors = build.parse(path)
-    assert not errors
-    assert entry["calories"] == 450
-
-
-def test_protein_falls_back_to_meal_items(tmp_path):
-    path = _write(tmp_path, "2026-11-28.yaml", "date: 2026-11-28\nmeals:\n  - category: Lunch\n    items: [Chicken, Rice]\n    calories: [400, 60]\n    protein: [40, 8]\n")
-    entry, errors = build.parse(path)
-    assert not errors
-    assert entry["protein"] == 48
-
-
-def test_bad_date_reports_error(tmp_path):
-    path = _write(tmp_path, "2026-11-29.yaml", "date: 2026/11/29\n")
-    entry, errors = build.parse(path)
-    assert errors
-    assert "date must be YYYY-MM-DD" in errors[0]
-
-
-def test_workout_calories_sum(tmp_path):
-    path = _write(tmp_path, "2026-11-30.yaml", "date: 2026-11-30\ncalories: 2000\nworkouts:\n  - exercise: Running\n    duration: 30\n    intensity: Moderate\n    calories: 350\n")
-    entry, errors = build.parse(path)
-    assert not errors
-    assert entry["netCalories"] == 1650
+if __name__ == "__main__":
+    unittest.main()

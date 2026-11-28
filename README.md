@@ -50,7 +50,7 @@ python3 -m http.server 8081
 
 ### Telegram bot (via n8n)
 
-The check-in bot runs as **n8n workflows** (Telegram trigger / cron + LLM vision for meal photos), not as Python.
+The check-in bot runs as **n8n workflows** (Telegram polling + LLM vision for meal photos), not as Python.
 
 ```bash
 # on the always-on host
@@ -58,10 +58,12 @@ docker run ... n8n
 # or: n8n start
 ```
 
-- n8n workflow: `fittrack` (single workflow — cron meal prompts, water reminder, Telegram → LLM → log writer, writer commits to git on every update), exported as JSON in `n8n/workflows/fittrack.json`.
-- Log writer webhook: `POST /write-log` on the host writes `logs/YYYY-MM-DD.yaml`, then runs `python3 build.py` and commits.
-- Git: handled by the log writer (remote URL + deploy key/PAT on the host), not by n8n.
-- Env: `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, `CHECKIN_TIME`, `TZ`, `REPO_DIR`, `DRY_RUN`.
+- n8n workflow: `fittrack` (cron meal nudges + Telegram polling listener + LLM vision + GitHub API log writer), exported as JSON in `n8n/workflows/fittrack.json`.
+- Polling, not webhooks: a 1-minute schedule calls Telegram `getUpdates` (offset kept in workflow static data), so it works behind a firewall with no public HTTPS URL.
+- Log writing is serverless: n8n fetches `logs/YYYY-MM-DD.yaml` from GitHub, appends the meal, and commits/pushes through the GitHub API. No host webhook or local git.
+- Each meal entry stores a `time` (auto, or typed as a `HH:mm | Name | Cals | Prot` prefix).
+- Env vars (n8n **Settings → Variables** or environment): `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, `GITHUB_OWNER`, `GITHUB_REPO`, `GITHUB_PAT`, `FREELLMAPI_URL`, `LLM_MODEL`.
+- Credentials: bind a Telegram API credential to the Telegram nodes and a GitHub API credential to the GitHub nodes.
 
 See [`docs/telegram-agent-redesign.md`](docs/telegram-agent-redesign.md) for the full n8n-based design.
 

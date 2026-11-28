@@ -29,9 +29,7 @@
         "token": "={{ $env.GITHUB_PAT }}",
         "resource": "file",
         "operation": "get",
-        "options": {
-          "neverError": true
-        }
+        "options": {}
       },
       "id": "github_fetch_breakfast",
       "name": "Fetch Breakfast YAML",
@@ -40,13 +38,14 @@
       "position": [
         300,
         100
-      ]
+      ],
+      "onError": "continueRegularOutput"
     },
     {
       "parameters": {
-        "jsCode": "const content = Buffer.from($json.content, 'base64').toString();\nreturn { found: content.includes('category: Breakfast') };"
+        "jsCode": "const c = $json && $json.content ? Buffer.from($json.content, 'base64').toString() : '';\nreturn { found: c.includes('category: Breakfast') };"
       },
-      "id": "check_breakfast_category",
+      "id": "check_breakfast",
       "name": "Check Breakfast Category",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -82,13 +81,11 @@
         "replyMarkup": "keyboard",
         "keyboard": {
           "keyboard": [
-            {
-              "row": [
-                {
-                  "text": "Log Breakfast"
-                }
-              ]
-            }
+            [
+              {
+                "text": "Log Breakfast"
+              }
+            ]
           ],
           "resize_keyboard": true
         }
@@ -98,7 +95,7 @@
       "type": "n8n-nodes-base.telegram",
       "typeVersion": 1.1,
       "position": [
-        920,
+        900,
         80
       ],
       "credentials": {
@@ -124,7 +121,7 @@
       "typeVersion": 1.2,
       "position": [
         100,
-        250
+        300
       ]
     },
     {
@@ -135,9 +132,7 @@
         "token": "={{ $env.GITHUB_PAT }}",
         "resource": "file",
         "operation": "get",
-        "options": {
-          "neverError": true
-        }
+        "options": {}
       },
       "id": "github_fetch_lunch",
       "name": "Fetch Lunch YAML",
@@ -145,20 +140,21 @@
       "typeVersion": 1,
       "position": [
         300,
-        250
-      ]
+        300
+      ],
+      "onError": "continueRegularOutput"
     },
     {
       "parameters": {
-        "jsCode": "const content = Buffer.from($json.content, 'base64').toString();\nreturn { found: content.includes('category: Lunch') };"
+        "jsCode": "const c = $json && $json.content ? Buffer.from($json.content, 'base64').toString() : '';\nreturn { found: c.includes('category: Lunch') };"
       },
-      "id": "check_lunch_category",
+      "id": "check_lunch",
       "name": "Check Lunch Category",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
         500,
-        250
+        300
       ]
     },
     {
@@ -178,7 +174,7 @@
       "typeVersion": 1,
       "position": [
         700,
-        250
+        300
       ]
     },
     {
@@ -188,13 +184,11 @@
         "replyMarkup": "keyboard",
         "keyboard": {
           "keyboard": [
-            {
-              "row": [
-                {
-                  "text": "Log Lunch"
-                }
-              ]
-            }
+            [
+              {
+                "text": "Log Lunch"
+              }
+            ]
           ],
           "resize_keyboard": true
         }
@@ -204,8 +198,8 @@
       "type": "n8n-nodes-base.telegram",
       "typeVersion": 1.1,
       "position": [
-        920,
-        230
+        900,
+        280
       ],
       "credentials": {
         "telegramApi": {
@@ -230,7 +224,7 @@
       "typeVersion": 1.2,
       "position": [
         100,
-        400
+        500
       ]
     },
     {
@@ -241,9 +235,7 @@
         "token": "={{ $env.GITHUB_PAT }}",
         "resource": "file",
         "operation": "get",
-        "options": {
-          "neverError": true
-        }
+        "options": {}
       },
       "id": "github_fetch_dinner",
       "name": "Fetch Dinner YAML",
@@ -251,20 +243,21 @@
       "typeVersion": 1,
       "position": [
         300,
-        400
-      ]
+        500
+      ],
+      "onError": "continueRegularOutput"
     },
     {
       "parameters": {
-        "jsCode": "const content = Buffer.from($json.content, 'base64').toString();\nreturn { found: content.includes('category: Dinner') };"
+        "jsCode": "const c = $json && $json.content ? Buffer.from($json.content, 'base64').toString() : '';\nreturn { found: c.includes('category: Dinner') };"
       },
-      "id": "check_dinner_category",
+      "id": "check_dinner",
       "name": "Check Dinner Category",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
         500,
-        400
+        500
       ]
     },
     {
@@ -284,7 +277,7 @@
       "typeVersion": 1,
       "position": [
         700,
-        400
+        500
       ]
     },
     {
@@ -294,13 +287,11 @@
         "replyMarkup": "keyboard",
         "keyboard": {
           "keyboard": [
-            {
-              "row": [
-                {
-                  "text": "Log Dinner"
-                }
-              ]
-            }
+            [
+              {
+                "text": "Log Dinner"
+              }
+            ]
           ],
           "resize_keyboard": true
         }
@@ -310,8 +301,8 @@
       "type": "n8n-nodes-base.telegram",
       "typeVersion": 1.1,
       "position": [
-        920,
-        380
+        900,
+        480
       ],
       "credentials": {
         "telegramApi": {
@@ -321,337 +312,216 @@
     },
     {
       "parameters": {
-        "conditions": {
-          "string": [
-            {
-              "value1": "={{ $json.message.text }}",
-              "value2": "Log Breakfast"
-            }
-          ]
-        }
+        "jsCode": "const sd = $getWorkflowStaticData('global');\nreturn [{ json: { offset: sd.lastUpdateId ? sd.lastUpdateId + 1 : 0 } }];"
       },
-      "id": "route_breakfast",
-      "name": "Route Breakfast",
-      "type": "n8n-nodes-base.if",
-      "typeVersion": 1,
-      "position": [
-        320,
-        500
-      ]
-    },
-    {
-      "parameters": {
-        "conditions": {
-          "string": [
-            {
-              "value1": "={{ $json.message.text }}",
-              "value2": "Log Lunch"
-            }
-          ]
-        }
-      },
-      "id": "route_lunch",
-      "name": "Route Lunch",
-      "type": "n8n-nodes-base.if",
-      "typeVersion": 1,
-      "position": [
-        320,
-        550
-      ]
-    },
-    {
-      "parameters": {
-        "conditions": {
-          "string": [
-            {
-              "value1": "={{ $json.message.text }}",
-              "value2": "Log Dinner"
-            }
-          ]
-        }
-      },
-      "id": "route_dinner",
-      "name": "Route Dinner",
-      "type": "n8n-nodes-base.if",
-      "typeVersion": 1,
-      "position": [
-        320,
-        600
-      ]
-    },
-    {
-      "parameters": {
-        "chatId": "={{ $env.TELEGRAM_CHAT_ID }}",
-        "text": "Please send a photo or manually reply: 'Name | Calories | Protein'."
-      },
-      "id": "ask_breakfast",
-      "name": "Ask Breakfast",
-      "type": "n8n-nodes-base.telegram",
-      "typeVersion": 1.1,
-      "position": [
-        540,
-        400
-      ],
-      "credentials": {
-        "telegramApi": {
-          "id": "telegram-api-credential"
-        }
-      }
-    },
-    {
-      "parameters": {
-        "chatId": "={{ $env.TELEGRAM_CHAT_ID }}",
-        "text": "Please send a photo or manually reply: 'Name | Calories | Protein'."
-      },
-      "id": "ask_lunch",
-      "name": "Ask Lunch",
-      "type": "n8n-nodes-base.telegram",
-      "typeVersion": 1.1,
-      "position": [
-        540,
-        450
-      ],
-      "credentials": {
-        "telegramApi": {
-          "id": "telegram-api-credential"
-        }
-      }
-    },
-    {
-      "parameters": {
-        "chatId": "={{ $env.TELEGRAM_CHAT_ID }}",
-        "text": "Please send a photo or manually reply: 'Name | Calories | Protein'."
-      },
-      "id": "ask_dinner",
-      "name": "Ask Dinner",
-      "type": "n8n-nodes-base.telegram",
-      "typeVersion": 1.1,
-      "position": [
-        540,
-        500
-      ],
-      "credentials": {
-        "telegramApi": {
-          "id": "telegram-api-credential"
-        }
-      }
-    },
-    {
-      "parameters": {
-        "conditions": {
-          "boolean": [
-            {
-              "value1": "={{ Boolean($json.message.photo) }}",
-              "value2": true
-            }
-          ]
-        }
-      },
-      "id": "check_is_photo",
-      "name": "Is Photo?",
-      "type": "n8n-nodes-base.if",
-      "typeVersion": 1,
-      "position": [
-        760,
-        500
-      ]
-    },
-    {
-      "parameters": {
-        "jsCode": "return { category: 'Breakfast' };"
-      },
-      "id": "set_ctx_breakfast",
-      "name": "Set Breakfast Context",
+      "id": "load_offset",
+      "name": "Load Offset",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        900,
-        350
+        100,
+        800
       ]
     },
     {
       "parameters": {
-        "jsCode": "return { category: 'Lunch' };"
-      },
-      "id": "set_ctx_lunch",
-      "name": "Set Lunch Context",
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
-      "position": [
-        900,
-        400
-      ]
-    },
-    {
-      "parameters": {
-        "jsCode": "return { category: 'Dinner' };"
-      },
-      "id": "set_ctx_dinner",
-      "name": "Set Dinner Context",
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
-      "position": [
-        900,
-        450
-      ]
-    },
-    {
-      "parameters": {
-        "method": "POST",
-        "url": "={{ $env.FREELLMAPI_URL }}",
-        "sendHeaders": true,
-        "sendBody": true,
-        "contentType": "multipart-form-data",
-        "bodyParameters": {
+        "method": "GET",
+        "url": "=https://api.telegram.org/bot{{ $env.TELEGRAM_BOT_TOKEN }}/getUpdates",
+        "sendQuery": true,
+        "queryParameters": {
           "parameters": [
             {
-              "name": "model",
-              "value": "={{ $env.LLM_MODEL || 'gpt-4o' }}"
-            },
-            {
-              "name": "prompt",
-              "value": "Estimate calories and protein for this {{ $json.category }} meal. Output JSON: { \\\"items\\\": [\\\"food\\\"], \\\"calories\\\": [100], \\\"protein\\\": [10] }"
+              "name": "offset",
+              "value": "={{ $json.offset }}"
             }
           ]
         },
-        "sendBinaryData": true,
-        "binaryPropertyName": "data"
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          }
+        }
       },
-      "id": "vision",
-      "name": "Vision Analysis",
+      "id": "telegram_get_updates",
+      "name": "Get Telegram Updates",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.1,
       "position": [
-        1100,
-        350
+        300,
+        800
       ],
-      "credentials": {
-        "httpHeaderAuth": {
-          "id": "freellmapi-credential"
-        }
-      }
+      "onError": "continueRegularOutput"
     },
     {
       "parameters": {
-        "chatId": "={{ $env.TELEGRAM_CHAT_ID }}",
-        "text": "=Vision says: {{ $json.items }}. Calories: {{ $json.calories }}. Protein: {{ $json.protein }}. Is this correct? Reply 'Yes' or 'No | Items | Cals | Prot'."
+        "jsCode": "\nconst res = $json;\nif (!res || !res.ok || !Array.isArray(res.result) || res.result.length === 0) return [];\nconst out = [];\nlet maxId = 0;\nfor (const u of res.result) {\n  if (u.update_id > maxId) maxId = u.update_id;\n  if (u.message) out.push({ json: { message: u.message } });\n}\nconst sd = $getWorkflowStaticData('global');\nif (maxId > 0) sd.lastUpdateId = maxId;\nreturn out;\n"
       },
-      "id": "confirm_vision",
-      "name": "Confirm Vision",
-      "type": "n8n-nodes-base.telegram",
-      "typeVersion": 1.1,
-      "position": [
-        1300,
-        350
-      ],
-      "credentials": {
-        "telegramApi": {
-          "id": "telegram-api-credential"
-        }
-      }
-    },
-    {
-      "parameters": {
-        "jsCode": "\nconst text = $json.message.text || ''; \nconst parts = text.split('|').map(s => s.trim()); \nif (parts[0] === 'Yes') return $json; \n\nlet time = $now.format('HH:mm');\nlet startIndex = 0;\n\n// Check if first part looks like a time (e.g. 12:30 or 08:00)\nif (/^\\d{1,2}:\\d{2}$/.test(parts[0])) {\n    time = parts[0];\n    startIndex = 1;\n}\n\nreturn { \n    time: time,\n    items: [parts[startIndex]], \n    calories: [parseInt(parts[startIndex + 1]) || 0], \n    protein: [parseInt(parts[startIndex + 2]) || 0] \n};\n"
-      },
-      "id": "finalize_data",
-      "name": "Finalize Data",
+      "id": "parse_telegram_updates",
+      "name": "Parse Updates & Advance Offset",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1500,
-        350
+        500,
+        800
       ]
-    },
-    {
-      "parameters": {
-        "repository": "{{ $env.GITHUB_REPO }}",
-        "owner": "{{ $env.GITHUB_OWNER }}",
-        "filePath": "logs/{{ $now.format('YYYY-MM-DD') }}.yaml",
-        "token": "={{ $env.GITHUB_PAT }}",
-        "resource": "file",
-        "operation": "get",
-        "options": {
-          "neverError": true
-        }
-      },
-      "id": "fetch_log_for_update",
-      "name": "Fetch Log for Update",
-      "type": "n8n-nodes-base.github",
-      "typeVersion": 1,
-      "position": [
-        1700,
-        350
-      ],
-      "credentials": {
-        "githubApi": {
-          "id": "github-cred-id"
-        }
-      }
-    },
-    {
-      "parameters": {
-        "jsCode": "\nconst todayStr = $now.format('YYYY-MM-DD');\nconst category = $('Set Context').first().json.category || 'Breakfast';\nconst mealTime = $json.time || $now.format('HH:mm');\nconst items = Array.isArray($json.items) ? $json.items.join(', ') : ($json.items || '');\nconst calories = Array.isArray($json.calories) ? $json.calories[0] : ($json.calories || 0);\nconst protein = Array.isArray($json.protein) ? $json.protein[0] : ($json.protein || 0);\n\nconst newMealYaml = `  - category: ${category}\\n    time: ${mealTime}\\n    items: [${items}]\\n    portion: [1 serving]\\n    calories: [${calories}]\\n    protein: [${protein}]\\n`;\n\nlet oldContent = '';\nlet sha = undefined;\n\nif ($json && $json.content) {\n    oldContent = Buffer.from($json.content, 'base64').toString('utf-8');\n    sha = $json.sha;\n}\n\nlet updatedYaml = '';\n\nif (oldContent && oldContent.includes('meals:')) {\n    updatedYaml = oldContent.replace('meals:', 'meals:\\n' + newMealYaml);\n} else {\n    updatedYaml = `# Daily Log for ${todayStr}\\ndate: ${todayStr}\\ncalories: 0\\nprotein: 0\\nmeals:\\n${newMealYaml}`;\n}\n\nreturn {\n    newContent: Buffer.from(updatedYaml).toString('base64'),\n    sha: sha\n};\n"
-      },
-      "id": "merge_yaml_code",
-      "name": "Merge YAML",
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
-      "position": [
-        1900,
-        350
-      ]
-    },
-    {
-      "parameters": {
-        "repository": "{{ $env.GITHUB_REPO }}",
-        "owner": "{{ $env.GITHUB_OWNER }}",
-        "filePath": "logs/{{ $now.format('YYYY-MM-DD') }}.yaml",
-        "fileContent": "={{ $json.newContent }}",
-        "sha": "={{ $json.sha }}",
-        "token": "={{ $env.GITHUB_PAT }}",
-        "resource": "file",
-        "operation": "edit",
-        "commitMessage": "={{ 'Update ' + $('Set Context').first().json.category + ' meal log via n8n' }}"
-      },
-      "id": "update_github_file",
-      "name": "Update GitHub File",
-      "type": "n8n-nodes-base.github",
-      "typeVersion": 1,
-      "position": [
-        2100,
-        350
-      ],
-      "credentials": {
-        "githubApi": {
-          "id": "github-cred-id"
-        }
-      }
     },
     {
       "parameters": {
         "conditions": {
           "string": [
             {
-              "value1": "={{ $json.message.text }}",
-              "value2": "/menu"
+              "value1": "={{ String($json.message.chat.id) }}",
+              "value2": "={{ String($env.TELEGRAM_CHAT_ID) }}"
             }
           ]
         }
       },
-      "id": "route_menu",
-      "name": "Route Menu",
+      "id": "check_authorized_user",
+      "name": "Authorized User?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 1,
       "position": [
-        320,
-        650
+        700,
+        800
       ]
     },
     {
       "parameters": {
         "chatId": "={{ $json.message.chat.id }}",
-        "text": "\ud83c\udf7d\ufe0f *Main Menu - What would you like to log?*",
+        "text": "\u26d4 *Unauthorized Access.* You are not authorized to use this bot."
+      },
+      "id": "send_unauthorized_reply",
+      "name": "Send Unauthorized Reply",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.1,
+      "position": [
+        900,
+        900
+      ],
+      "credentials": {
+        "telegramApi": {
+          "id": "telegram-api-credential"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst sd = $getWorkflowStaticData('global');\nsd.pending = sd.pending || {};\nconst out = [];\nconst timeRe = /^\\d{1,2}:\\d{2}$/;\nconst input = $input.all();\n\nfor (let idx = 0; idx < input.length; idx++) {\n  const msg = input[idx].json.message;\n  const chatId = String(msg.chat.id);\n  const text = (msg.text || '').trim();\n  const photos = Array.isArray(msg.photo) ? msg.photo : [];\n  const fileId = photos.length ? photos[photos.length - 1].file_id : null;\n\n  const push = (obj) => out.push({ json: obj, pairedItem: { item: idx } });\n\n  if (text === '/menu') {\n    delete sd.pending[chatId];\n    push({ action: 'menu', chatId });\n    continue;\n  }\n  const lm = text.match(/^Log (Breakfast|Lunch|Dinner|Snack)$/i);\n  if (lm) {\n    const category = lm[1][0].toUpperCase() + lm[1].slice(1).toLowerCase();\n    sd.pending[chatId] = { category, step: 'await_input' };\n    push({ action: 'ask', chatId, category });\n    continue;\n  }\n\n  const pend = sd.pending[chatId];\n\n  if (pend && pend.step === 'await_confirm') {\n    if (/^yes$/i.test(text)) {\n      const v = pend.vision;\n      delete sd.pending[chatId];\n      push({ action: 'log', chatId, category: pend.category, time: v.time,\n             items: v.items, calories: v.calories, protein: v.protein });\n      continue;\n    }\n    let p = text.split('|').map(s => s.trim());\n    if (/^no$/i.test(p[0])) p = p.slice(1);\n    let time = pend.vision.time;\n    let i = 0;\n    if (timeRe.test(p[0])) { time = p[0]; i = 1; }\n    const items = p[i] ? [p[i]] : pend.vision.items;\n    const sumC = pend.vision.calories.reduce((a, b) => a + (parseInt(b) || 0), 0);\n    const sumP = pend.vision.protein.reduce((a, b) => a + (parseInt(b) || 0), 0);\n    const calories = parseInt(p[i + 1]) || sumC;\n    const protein = parseInt(p[i + 2]) || sumP;\n    delete sd.pending[chatId];\n    push({ action: 'log', chatId, category: pend.category, time,\n           items, calories: [calories], protein: [protein] });\n    continue;\n  }\n\n  if (pend && pend.step === 'await_input') {\n    if (fileId) {\n      push({ action: 'vision', chatId, category: pend.category, fileId });\n      continue;\n    }\n    if (text) {\n      const p = text.split('|').map(s => s.trim());\n      let time = $now.format('HH:mm');\n      let i = 0;\n      if (timeRe.test(p[0])) { time = p[0]; i = 1; }\n      if (p.length >= i + 3) {\n        delete sd.pending[chatId];\n        push({ action: 'log', chatId, category: pend.category, time,\n               items: [p[i]], calories: [parseInt(p[i + 1]) || 0], protein: [parseInt(p[i + 2]) || 0] });\n        continue;\n      }\n      push({ action: 'hint', chatId });\n      continue;\n    }\n  }\n\n  push({ action: 'help', chatId });\n}\nreturn out;\n"
+      },
+      "id": "interpret_message",
+      "name": "Interpret Message",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        900,
+        800
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "string": [
+            {
+              "value1": "={{ $json.action }}",
+              "value2": "log"
+            }
+          ]
+        }
+      },
+      "id": "is_log_action",
+      "name": "Is Log Action?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [
+        1100,
+        800
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "string": [
+            {
+              "value1": "={{ $json.action }}",
+              "value2": "vision"
+            }
+          ]
+        }
+      },
+      "id": "is_vision_action",
+      "name": "Is Vision Action?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [
+        1300,
+        900
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "string": [
+            {
+              "value1": "={{ $json.action }}",
+              "value2": "ask"
+            }
+          ]
+        }
+      },
+      "id": "is_ask_action",
+      "name": "Is Ask Action?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [
+        1300,
+        1050
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "string": [
+            {
+              "value1": "={{ $json.action }}",
+              "value2": "menu"
+            }
+          ]
+        }
+      },
+      "id": "is_menu_action",
+      "name": "Is Menu Action?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [
+        1300,
+        1200
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $json.chatId }}",
+        "text": "=Send a photo, or reply: 'Name | Calories | Protein'\nOptional time first: '12:30 | Name | 400 | 35'."
+      },
+      "id": "ask_input",
+      "name": "Ask For Meal",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.1,
+      "position": [
+        1500,
+        1050
+      ],
+      "credentials": {
+        "telegramApi": {
+          "id": "telegram-api-credential"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $json.chatId }}",
+        "text": "\ud83c\udf7d\ufe0f *Main Menu* \u2014 what would you like to log?",
         "replyMarkup": "keyboard",
         "keyboard": {
           "keyboard": [
@@ -680,8 +550,8 @@
       "type": "n8n-nodes-base.telegram",
       "typeVersion": 1.1,
       "position": [
-        540,
-        650
+        1500,
+        1200
       ],
       "credentials": {
         "telegramApi": {
@@ -691,40 +561,250 @@
     },
     {
       "parameters": {
-        "conditions": {
-          "string": [
-            {
-              "value1": "={{ String($json.message.chat.id) }}",
-              "value2": "={{ String($('Config').first().json.chatId) }}"
-            }
-          ]
-        }
+        "chatId": "={{ $json.chatId }}",
+        "text": "Tap /menu to log a meal, or use the meal buttons. Format: 'Name | Calories | Protein'."
       },
-      "id": "check_authorized_user",
-      "name": "Authorized User?",
-      "type": "n8n-nodes-base.if",
-      "typeVersion": 1,
-      "position": [
-        200,
-        600
-      ]
-    },
-    {
-      "parameters": {
-        "chatId": "={{ $json.message.chat.id }}",
-        "text": "\u26d4 *Unauthorized Access.* You are not authorized to interact with this FitTrack bot."
-      },
-      "id": "send_unauthorized_reply",
-      "name": "Send Unauthorized Reply",
+      "id": "help_message",
+      "name": "Help Message",
       "type": "n8n-nodes-base.telegram",
       "typeVersion": 1.1,
       "position": [
-        320,
-        750
+        1500,
+        1350
       ],
       "credentials": {
         "telegramApi": {
           "id": "telegram-api-credential"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "=https://api.telegram.org/bot{{ $env.TELEGRAM_BOT_TOKEN }}/getFile",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "file_id",
+              "value": "={{ $json.fileId }}"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          }
+        }
+      },
+      "id": "get_telegram_file",
+      "name": "Get Telegram File",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [
+        1500,
+        900
+      ]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "=https://api.telegram.org/file/bot{{ $env.TELEGRAM_BOT_TOKEN }}/{{ $json.result.file_path }}",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file",
+              "outputPropertyName": "data"
+            }
+          }
+        }
+      },
+      "id": "download_photo",
+      "name": "Download Photo",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [
+        1700,
+        900
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.FREELLMAPI_URL }}",
+        "sendHeaders": true,
+        "sendBody": true,
+        "contentType": "multipart-form-data",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "model",
+              "value": "={{ $env.LLM_MODEL || 'gpt-4o' }}"
+            },
+            {
+              "name": "prompt",
+              "value": "=Estimate calories and protein for this {{ $('Interpret Message').item.json.category }} meal. Reply JSON only: {\"items\":[\"food\"],\"calories\":[100],\"protein\":[10]}"
+            }
+          ]
+        },
+        "sendBinaryData": true,
+        "binaryPropertyName": "data"
+      },
+      "id": "vision_analysis",
+      "name": "Vision Analysis",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [
+        1900,
+        900
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "freellmapi-credential"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst src = $('Interpret Message').item.json;\nlet data = $json || {};\nif (data.choices && data.choices[0] && data.choices[0].message) {\n  const c = data.choices[0].message.content;\n  try { data = typeof c === 'string' ? JSON.parse(c) : c; } catch (e) { data = {}; }\n}\nconst items = Array.isArray(data.items) ? data.items : (data.items ? [data.items] : ['Meal']);\nconst calories = Array.isArray(data.calories) ? data.calories : [parseInt(data.calories) || 0];\nconst protein = Array.isArray(data.protein) ? data.protein : [parseInt(data.protein) || 0];\nconst time = $now.format('HH:mm');\nconst sd = $getWorkflowStaticData('global');\nsd.pending = sd.pending || {};\nsd.pending[src.chatId] = { category: src.category, step: 'await_confirm',\n  vision: { items, calories, protein, time } };\nreturn [{ json: { chatId: src.chatId, category: src.category, items, calories, protein, time } }];\n"
+      },
+      "id": "parse_vision",
+      "name": "Parse Vision",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2100,
+        900
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $json.chatId }}",
+        "text": "=Vision says: {{ $json.items.join(', ') }} \u2014 {{ $json.calories.join('+') }} kcal, {{ $json.protein.join('+') }} g protein.\nIs this correct? Reply *Yes* or *No | Name | Cals | Prot*."
+      },
+      "id": "confirm_vision",
+      "name": "Confirm Vision",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.1,
+      "position": [
+        2300,
+        900
+      ],
+      "credentials": {
+        "telegramApi": {
+          "id": "telegram-api-credential"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "repository": "={{ $env.GITHUB_REPO }}",
+        "owner": "={{ $env.GITHUB_OWNER }}",
+        "filePath": "logs/{{ $now.format('YYYY-MM-DD') }}.yaml",
+        "token": "={{ $env.GITHUB_PAT }}",
+        "resource": "file",
+        "operation": "get",
+        "options": {}
+      },
+      "id": "fetch_log_for_update",
+      "name": "Fetch Log for Update",
+      "type": "n8n-nodes-base.github",
+      "typeVersion": 1,
+      "position": [
+        1300,
+        650
+      ],
+      "credentials": {
+        "githubApi": {
+          "id": "github-cred-id"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst src = $('Interpret Message').item.json;\nconst today = $now.format('YYYY-MM-DD');\nconst category = src.category;\nconst mealTime = src.time || $now.format('HH:mm');\nconst itemsArr = Array.isArray(src.items) ? src.items : [src.items];\nconst calsArr = Array.isArray(src.calories) ? src.calories : [src.calories];\nconst protArr = Array.isArray(src.protein) ? src.protein : [src.protein];\nconst portions = itemsArr.map(() => '1 serving');\nconst newMeal = '  - category: ' + category + '\\n' +\n  '    time: \"' + mealTime + '\"\\n' +\n  '    items: [' + itemsArr.map(x => JSON.stringify(String(x))).join(', ') + ']\\n' +\n  '    portion: [' + portions.map(x => JSON.stringify(x)).join(', ') + ']\\n' +\n  '    calories: [' + calsArr.join(', ') + ']\\n' +\n  '    protein: [' + protArr.join(', ') + ']\\n';\n\nlet old = '';\nlet sha;\nif ($json && $json.content) {\n  old = Buffer.from($json.content, 'base64').toString('utf-8');\n  sha = $json.sha;\n}\n\nlet updated;\nconst emptyMeals = /^meals:\\s*\\[\\s*\\]\\s*$/m;\nconst bareMeals = /^meals:\\s*$/m;\nif (emptyMeals.test(old)) {\n  updated = old.replace(emptyMeals, 'meals:\\n' + newMeal.replace(/\\n$/, ''));\n} else if (bareMeals.test(old)) {\n  updated = old.replace(bareMeals, 'meals:\\n' + newMeal.replace(/\\n$/, ''));\n} else if (old.trim()) {\n  updated = old.replace(/\\s*$/, '') + '\\nmeals:\\n' + newMeal;\n} else {\n  updated = '# Daily Log for ' + today + '\\ndate: ' + today + '\\nmeals:\\n' + newMeal;\n}\n\nreturn [{ json: { newContent: updated, sha: sha, hasFile: !!sha } }];\n"
+      },
+      "id": "merge_yaml",
+      "name": "Merge YAML",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1500,
+        650
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "boolean": [
+            {
+              "value1": "={{ $json.hasFile }}",
+              "value2": true
+            }
+          ]
+        }
+      },
+      "id": "has_existing_file",
+      "name": "Has Existing File?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [
+        1700,
+        650
+      ]
+    },
+    {
+      "parameters": {
+        "repository": "={{ $env.GITHUB_REPO }}",
+        "owner": "={{ $env.GITHUB_OWNER }}",
+        "filePath": "logs/{{ $now.format('YYYY-MM-DD') }}.yaml",
+        "fileContent": "={{ $json.newContent }}",
+        "sha": "={{ $json.sha }}",
+        "token": "={{ $env.GITHUB_PAT }}",
+        "resource": "file",
+        "operation": "edit",
+        "commitMessage": "={{ (($json.hasFile ? 'Update ' : 'Add ') + $('Interpret Message').item.json.category + ' meal log via n8n') }}"
+      },
+      "id": "update_github_file",
+      "name": "Update GitHub File",
+      "type": "n8n-nodes-base.github",
+      "typeVersion": 1,
+      "position": [
+        1900,
+        600
+      ],
+      "credentials": {
+        "githubApi": {
+          "id": "github-cred-id"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "repository": "={{ $env.GITHUB_REPO }}",
+        "owner": "={{ $env.GITHUB_OWNER }}",
+        "filePath": "logs/{{ $now.format('YYYY-MM-DD') }}.yaml",
+        "fileContent": "={{ $json.newContent }}",
+        "token": "={{ $env.GITHUB_PAT }}",
+        "resource": "file",
+        "operation": "create",
+        "commitMessage": "={{ (($json.hasFile ? 'Update ' : 'Add ') + $('Interpret Message').item.json.category + ' meal log via n8n') }}"
+      },
+      "id": "create_github_file",
+      "name": "Create GitHub File",
+      "type": "n8n-nodes-base.github",
+      "typeVersion": 1,
+      "position": [
+        1900,
+        700
+      ],
+      "credentials": {
+        "githubApi": {
+          "id": "github-cred-id"
         }
       }
     },
@@ -745,50 +825,7 @@
       "typeVersion": 1.2,
       "position": [
         100,
-        600
-      ]
-    },
-    {
-      "parameters": {
-        "method": "GET",
-        "url": "=https://api.telegram.org/bot{{ $env.TELEGRAM_BOT_TOKEN }}/getUpdates",
-        "sendQuery": true,
-        "queryParameters": {
-          "parameters": [
-            {
-              "name": "offset",
-              "value": "={{ $workflow.staticData.lastUpdateId ? $workflow.staticData.lastUpdateId + 1 : 0 }}"
-            }
-          ]
-        },
-        "options": {
-          "response": {
-            "response": {
-              "neverError": true
-            }
-          }
-        }
-      },
-      "id": "telegram_get_updates",
-      "name": "Get Telegram Updates",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.1,
-      "position": [
-        300,
-        600
-      ]
-    },
-    {
-      "parameters": {
-        "jsCode": "\nconst response = $json;\nif (!response || !response.ok || !response.result || response.result.length === 0) {\n    return []; // No new updates\n}\n\nconst updates = response.result;\nconst outputItems = [];\nlet maxUpdateId = 0;\n\nfor (const update of updates) {\n    if (update.update_id > maxUpdateId) {\n        maxUpdateId = update.update_id;\n    }\n    \n    // Only process text messages or photo messages\n    if (update.message) {\n        outputItems.push({\n            json: {\n                message: update.message\n            }\n        });\n    }\n}\n\n// Store lastUpdateId in workflow static data so next poll uses offset\nif (maxUpdateId > 0) {\n    const staticData = $getWorkflowStaticData('global');\n    staticData.lastUpdateId = maxUpdateId;\n}\n\nreturn outputItems;\n"
-      },
-      "id": "parse_telegram_updates",
-      "name": "Parse Updates & Advance Offset",
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
-      "position": [
-        500,
-        600
+        800
       ]
     }
   ],
@@ -928,223 +965,18 @@
         ]
       ]
     },
-    "Route Breakfast": {
-      "main": [
-        [
-          {
-            "node": "Ask Breakfast",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Route Lunch": {
-      "main": [
-        [
-          {
-            "node": "Ask Lunch",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Route Dinner": {
-      "main": [
-        [
-          {
-            "node": "Ask Dinner",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Ask Breakfast": {
-      "main": [
-        [
-          {
-            "node": "Set Breakfast Context",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Ask Lunch": {
-      "main": [
-        [
-          {
-            "node": "Set Lunch Context",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Ask Dinner": {
-      "main": [
-        [
-          {
-            "node": "Set Dinner Context",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Set Breakfast Context": {
-      "main": [
-        [
-          {
-            "node": "Is Photo?",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Set Lunch Context": {
-      "main": [
-        [
-          {
-            "node": "Is Photo?",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Set Dinner Context": {
-      "main": [
-        [
-          {
-            "node": "Is Photo?",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Is Photo?": {
-      "main": [
-        [
-          {
-            "node": "Vision Analysis",
-            "type": "main",
-            "index": 0
-          }
-        ],
-        [
-          {
-            "node": "Finalize Data",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Vision Analysis": {
-      "main": [
-        [
-          {
-            "node": "Confirm Vision",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Confirm Vision": {
-      "main": [
-        [
-          {
-            "node": "Finalize Data",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Finalize Data": {
-      "main": [
-        [
-          {
-            "node": "Fetch Log for Update",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Fetch Log for Update": {
-      "main": [
-        [
-          {
-            "node": "Merge YAML",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Merge YAML": {
-      "main": [
-        [
-          {
-            "node": "Update GitHub File",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Route Menu": {
-      "main": [
-        [
-          {
-            "node": "Send Menu",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Authorized User?": {
-      "main": [
-        [
-          {
-            "node": "Route Breakfast",
-            "type": "main",
-            "index": 0
-          },
-          {
-            "node": "Route Lunch",
-            "type": "main",
-            "index": 0
-          },
-          {
-            "node": "Route Dinner",
-            "type": "main",
-            "index": 0
-          },
-          {
-            "node": "Route Menu",
-            "type": "main",
-            "index": 0
-          }
-        ],
-        [
-          {
-            "node": "Send Unauthorized Reply",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
     "Poll Telegram Schedule": {
+      "main": [
+        [
+          {
+            "node": "Load Offset",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Load Offset": {
       "main": [
         [
           {
@@ -1171,6 +1003,191 @@
         [
           {
             "node": "Authorized User?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Authorized User?": {
+      "main": [
+        [
+          {
+            "node": "Interpret Message",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send Unauthorized Reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Interpret Message": {
+      "main": [
+        [
+          {
+            "node": "Is Log Action?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Log Action?": {
+      "main": [
+        [
+          {
+            "node": "Fetch Log for Update",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Is Vision Action?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Vision Action?": {
+      "main": [
+        [
+          {
+            "node": "Get Telegram File",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Is Ask Action?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Ask Action?": {
+      "main": [
+        [
+          {
+            "node": "Ask For Meal",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Is Menu Action?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Menu Action?": {
+      "main": [
+        [
+          {
+            "node": "Send Menu",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Help Message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Telegram File": {
+      "main": [
+        [
+          {
+            "node": "Download Photo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download Photo": {
+      "main": [
+        [
+          {
+            "node": "Vision Analysis",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Vision Analysis": {
+      "main": [
+        [
+          {
+            "node": "Parse Vision",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Vision": {
+      "main": [
+        [
+          {
+            "node": "Confirm Vision",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Log for Update": {
+      "main": [
+        [
+          {
+            "node": "Merge YAML",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge YAML": {
+      "main": [
+        [
+          {
+            "node": "Has Existing File?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has Existing File?": {
+      "main": [
+        [
+          {
+            "node": "Update GitHub File",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Create GitHub File",
             "type": "main",
             "index": 0
           }
