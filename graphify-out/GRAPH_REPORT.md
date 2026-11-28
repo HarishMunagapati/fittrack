@@ -1,17 +1,17 @@
 # Graph Report - site-hfitness  (2026-11-28)
 
 ## Corpus Check
-- 16 files · ~20,860 words
+- 17 files · ~24,828 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 3 file(s) not represented in the graph (top: .example 1, (none) 1, .css 1)
 
 ## Summary
-- 213 nodes · 304 edges · 14 communities (10 shown, 4 thin omitted)
+- 217 nodes · 309 edges · 14 communities (11 shown, 3 thin omitted)
 - Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 2 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `369937a9`
+- Built from commit: `45f3b9d9`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -40,7 +40,7 @@
 7. `setText()` - 8 edges
 8. `parse()` - 8 edges
 9. `5. Interaction design` - 8 edges
-10. `FitTrack 🏋️‍♂️📊` - 7 edges
+10. `daysAgo()` - 7 edges
 
 ## Surprising Connections (you probably didn't know these)
 - `main()` --calls--> `json`  [EXTRACTED]
@@ -49,7 +49,7 @@
 ## Import Cycles
 - None detected.
 
-## Communities (14 total, 4 thin omitted)
+## Communities (14 total, 3 thin omitted)
 
 ### Community 0 - "Telegram Daily Check-In Agent — Redesign Document"
 Cohesion: 0.09
@@ -67,6 +67,10 @@ Nodes (43): activeData, activeGraphData, adherencePointCache, adherenceVisibilit
 Cohesion: 0.33
 Nodes (5): P0 — correctness (fix first), P1 — chart and layout, P2 — metrics to add, Suggested order, UI Review — FitTrack Dashboard
 
+### Community 6 - "WorkflowTests"
+Cohesion: 0.17
+Nodes (3): DiagramTests, WorkflowTests, _write()
+
 ### Community 7 - "build.py"
 Cohesion: 0.17
 Nodes (10): as_list(), compute_profile(), int_or_zero(), load_profile(), main(), meal_items(), meal_time(), number() (+2 more)
@@ -76,8 +80,8 @@ Cohesion: 0.13
 Nodes (14): runs-on, steps, jobs, build, name, on, push, branches (+6 more)
 
 ### Community 9 - "test_build.py"
-Cohesion: 0.17
-Nodes (6): class_of(), detailed(), edge_label(), main(), DiagramTests, _write()
+Cohesion: 0.23
+Nodes (4): class_of(), detailed(), edge_label(), main()
 
 ### Community 10 - "FitTrack 🏋️‍♂️📊"
 Cohesion: 0.11
@@ -92,22 +96,22 @@ Cohesion: 0.29
 Nodes (7): meals, calories, category, items, portion, protein, time
 
 ## Knowledge Gaps
-- **4 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **3 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `Telegram Daily Check-In Agent — Redesign Document` connect `Telegram Daily Check-In Agent — Redesign Document` to `FitTrack 🏋️‍♂️📊`, `5. Interaction design`?**
-  _High betweenness centrality (0.043) - this node is a cross-community bridge._
+  _High betweenness centrality (0.041) - this node is a cross-community bridge._
 - **Should `Telegram Daily Check-In Agent — Redesign Document` be split into smaller, more focused modules?**
   _Cohesion score 0.08695652173913043 - nodes in this community are weakly interconnected._
-- **Why does `BuildTests` connect `BuildTests` to `test_build.py`?**
-  _High betweenness centrality (0.021) - this node is a cross-community bridge._
+- **Why does `BuildTests` connect `BuildTests` to `WorkflowTests`?**
+  _High betweenness centrality (0.023) - this node is a cross-community bridge._
 - **Should `2026-11-27.yaml` be split into smaller, more focused modules?**
   _Cohesion score 0.07692307692307693 - nodes in this community are weakly interconnected._
-- **Why does `WorkflowTests` connect `WorkflowTests` to `test_build.py`?**
-  _High betweenness centrality (0.017) - this node is a cross-community bridge._
 - **Should `scripts.js` be split into smaller, more focused modules?**
   _Cohesion score 0.0971322849213691 - nodes in this community are weakly interconnected._
 - **Should `deploy.yml` be split into smaller, more focused modules?**
   _Cohesion score 0.13333333333333333 - nodes in this community are weakly interconnected._
+- **Should `FitTrack 🏋️‍♂️📊` be split into smaller, more focused modules?**
+  _Cohesion score 0.10526315789473684 - nodes in this community are weakly interconnected._

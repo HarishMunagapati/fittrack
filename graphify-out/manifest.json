@@ -84,8 +84,8 @@
     "semantic_hash": ""
   },
   "n8n/workflows/fittrack.json": {
-    "mtime": 1795854409.3148441,
-    "seen": 1795854421.4979956,
+    "mtime": 1795861433.0467198,
+    "seen": 1795861445.614888,
     "ast_hash": "56f2f64fdd0277a3f68d525c9fbfe958",
     "semantic_hash": ""
   },
@@ -108,9 +108,15 @@
     "semantic_hash": ""
   },
   "docs/workflow-diagram.md": {
-    "mtime": 1795854409.3428445,
-    "seen": 1795854421.4980097,
+    "mtime": 1795861433.0737202,
+    "seen": 1795861445.6149166,
     "ast_hash": "cdcb58ea445bd501c54a394c3f4b5c00",
+    "semantic_hash": ""
+  },
+  "n8n/workflows/gen_wf.py": {
+    "mtime": 1795861331.6183236,
+    "seen": 1795861445.6148896,
+    "ast_hash": "a695806256833e581ef6d316e3e09029",
     "semantic_hash": ""
   }
 }
