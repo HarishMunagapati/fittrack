@@ -3,8 +3,8 @@
 Generated from [`n8n/workflows/fittrack.json`](../n8n/workflows/fittrack.json) by
 `python3 n8n/workflows/diagram.py`. Re-run that command after changing the workflow.
 
-**72 nodes** · 7 triggers · 16 branches ·
-16 Code nodes · 12 GitHub nodes · 15 Telegram nodes ·
+**68 nodes** · 7 triggers · 14 branches ·
+14 Code nodes · 12 GitHub nodes · 15 Telegram nodes ·
 6 HTTP nodes.
 
 Triggers: `Cron Breakfast`, `Cron Lunch`, `Cron Dinner`, `Water Reminder`, `Set Bot Commands`, `Cleanup Expired Photos`, `Poll Telegram Schedule`.
@@ -75,50 +75,46 @@ flowchart TD
   n25["Authorized User?"]:::cond
   n26["Send Unauthorized Reply"]:::tg
   n27["Interpret Message"]:::code
-  n28["Is Prayer Log Action?"]:::cond
-  n29["Log Prayer"]:::code
-  n30["Is Meditation Log Action?"]:::cond
-  n31["Log Meditation"]:::code
-  n32["Is Log Action?"]:::cond
-  n33["Is Today Action?"]:::cond
-  n34["Is Undo Action?"]:::cond
-  n35["Is Cleanup Action?"]:::cond
-  n36["Delete Cleanup Photo"]:::gh
-  n37["Is Vision Action?"]:::cond
-  n38["Is Ask Action?"]:::cond
-  n39["Is Menu Action?"]:::cond
-  n40["Ask For Meal"]:::tg
-  n41["Send Menu"]:::tg
-  n42["Help Message"]:::tg
-  n43["Get Telegram File"]:::http
-  n44["Download Photo"]:::http
-  n45["Prepare Image"]:::code
-  n46["Vision Analysis"]:::http
-  n47["Store Image"]:::http
-  n48["Parse Vision"]:::code
-  n49["Confirm Vision"]:::tg
-  n50["Fetch Today Summary"]:::gh
-  n51["Summarize Today"]:::code
-  n52["Today Summary Message"]:::tg
-  n53["Fetch Today Undo"]:::gh
-  n54["Remove Last Meal"]:::code
-  n55["Fan Out Removed"]:::code
-  n56["Has Meal to Undo?"]:::cond
-  n57["Update After Undo"]:::gh
-  n58["Has Photo to Delete?"]:::cond
-  n59["Delete Photo"]:::gh
-  n60["Undo Confirmation"]:::tg
-  n61["Undo Failed"]:::tg
-  n62["Nothing to Undo"]:::tg
-  n63["Fetch Log for Update"]:::gh
-  n64["Merge YAML"]:::code
-  n65["Has Existing File?"]:::cond
-  n66["Update GitHub File"]:::gh
-  n67["Create GitHub File"]:::gh
-  n68["Fan Out Logged"]:::code
-  n69["Log Confirmation"]:::tg
-  n70["Log Failed"]:::tg
-  n71["Poll Telegram Schedule"]:::trigger
+  n28["Is Log Action?"]:::cond
+  n29["Is Today Action?"]:::cond
+  n30["Is Undo Action?"]:::cond
+  n31["Is Cleanup Action?"]:::cond
+  n32["Delete Cleanup Photo"]:::gh
+  n33["Is Vision Action?"]:::cond
+  n34["Is Ask Action?"]:::cond
+  n35["Is Menu Action?"]:::cond
+  n36["Ask For Meal"]:::tg
+  n37["Send Menu"]:::tg
+  n38["Help Message"]:::tg
+  n39["Get Telegram File"]:::http
+  n40["Download Photo"]:::http
+  n41["Prepare Image"]:::code
+  n42["Vision Analysis"]:::http
+  n43["Store Image"]:::http
+  n44["Parse Vision"]:::code
+  n45["Confirm Vision"]:::tg
+  n46["Fetch Today Summary"]:::gh
+  n47["Summarize Today"]:::code
+  n48["Today Summary Message"]:::tg
+  n49["Fetch Today Undo"]:::gh
+  n50["Remove Last Meal"]:::code
+  n51["Fan Out Removed"]:::code
+  n52["Has Meal to Undo?"]:::cond
+  n53["Update After Undo"]:::gh
+  n54["Has Photo to Delete?"]:::cond
+  n55["Delete Photo"]:::gh
+  n56["Undo Confirmation"]:::tg
+  n57["Undo Failed"]:::tg
+  n58["Nothing to Undo"]:::tg
+  n59["Fetch Log for Update"]:::gh
+  n60["Merge YAML"]:::code
+  n61["Has Existing File?"]:::cond
+  n62["Update GitHub File"]:::gh
+  n63["Create GitHub File"]:::gh
+  n64["Fan Out Logged"]:::code
+  n65["Log Confirmation"]:::tg
+  n66["Log Failed"]:::tg
+  n67["Poll Telegram Schedule"]:::trigger
   n0 --> n1
   n1 --> n2
   n2 --> n3
@@ -135,54 +131,54 @@ flowchart TD
   n17 --> n18
   n19 --> n20
   n20 --> n21
-  n71 --> n22
+  n67 --> n22
   n22 --> n23
   n23 --> n24
   n24 --> n25
   n25 -->|authorized| n27
   n25 -->|not authorized| n26
-  n27 --> n32
-  n32 -->|log| n63
-  n32 -->|other| n33
-  n33 -->|today| n50
+  n27 --> n28
+  n28 -->|log| n59
+  n28 -->|other| n29
+  n29 -->|today| n46
+  n29 -->|other| n30
+  n30 -->|undo| n49
+  n30 -->|other| n31
+  n31 -->|cleanup| n32
+  n31 -->|other| n33
+  n33 -->|vision| n39
   n33 -->|other| n34
-  n34 -->|undo| n53
+  n34 -->|ask| n36
   n34 -->|other| n35
-  n35 -->|cleanup| n36
-  n35 -->|other| n37
-  n37 -->|vision| n43
-  n37 -->|other| n38
-  n38 -->|ask| n40
-  n38 -->|other| n39
-  n39 -->|menu| n41
-  n39 -->|help| n42
-  n50 --> n51
-  n51 --> n52
-  n53 --> n54
-  n54 --> n56
-  n56 -->|yes| n57
-  n56 -->|no| n62
-  n57 -->|ok| n55
-  n57 -->|error| n61
-  n55 --> n58
-  n58 -->|photo| n60
-  n58 -->|photo| n59
-  n58 -->|no photo| n60
-  n43 --> n44
-  n44 --> n45
-  n45 --> n46
+  n35 -->|menu| n37
+  n35 -->|help| n38
   n46 --> n47
   n47 --> n48
-  n48 --> n49
-  n63 --> n64
+  n49 --> n50
+  n50 --> n52
+  n52 -->|yes| n53
+  n52 -->|no| n58
+  n53 -->|ok| n51
+  n53 -->|error| n57
+  n51 --> n54
+  n54 -->|photo| n56
+  n54 -->|photo| n55
+  n54 -->|no photo| n56
+  n39 --> n40
+  n40 --> n41
+  n41 --> n42
+  n42 --> n43
+  n43 --> n44
+  n44 --> n45
+  n59 --> n60
+  n60 --> n61
+  n61 -->|yes| n62
+  n61 -->|no| n63
+  n62 -->|ok| n64
+  n62 -->|error| n66
+  n63 -->|ok| n64
+  n63 -->|error| n62
   n64 --> n65
-  n65 -->|yes| n66
-  n65 -->|no| n67
-  n66 -->|ok| n68
-  n66 -->|error| n70
-  n67 -->|ok| n68
-  n67 -->|error| n66
-  n68 --> n69
   classDef trigger fill:#1f6feb,stroke:#0b3d91,color:#fff
   classDef cond fill:#8250df,stroke:#4c2889,color:#fff
   classDef code fill:#bf8700,stroke:#7a5600,color:#fff

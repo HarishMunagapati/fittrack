@@ -154,6 +154,12 @@ sd.pending = sd.pending || {};
 const out = [];
 const timeRe = /^\d{1,2}:\d{2}$/;
 const STALE_MS = 30 * 60 * 1000;
+// Canonical meal categories; compare letters only so 'pre-workout', 'Pre Workout'
+// and 'early morning' all resolve to the same name.
+const CATS = ['Breakfast', 'Lunch', 'Dinner', 'Snack', 'Pre-workout', 'Post-workout',
+  'Early Morning', 'Mid-morning', 'Afternoon', 'Evening', 'Night'];
+const normCat = (s) => CATS.find(c => c.toLowerCase().replace(/[^a-z]/g, '') ===
+  String(s).toLowerCase().replace(/[^a-z]/g, ''));
 const input = $input.all();
 
 for (let idx = 0; idx < input.length; idx++) {
@@ -197,39 +203,39 @@ for (let idx = 0; idx < input.length; idx++) {
     push({ action: 'undo', chatId });
     continue;
   }
-  // Prayer logging: /pray <prayer_name> <time> or /pray <prayer_name> (uses current time)
-  const prayMatch = text.match(/^(pray|dua|supplication)\s+(\w+)(?:\s+(\d{1,2}:\d{2}))?$/i);
+  // Prayer logging: /pray <name> [HH:MM] (time defaults to now)
+  const prayMatch = text.match(/^\/?(?:pray|dua|supplication)\s+(\w+)(?:\s+(\d{1,2}:\d{2}))?$/i);
   if (prayMatch) {
     cleanup(pend);
-    const prayerName = prayMatch[2].replace(/_/g, ' ');
-    const prayerTime = prayMatch[3] || String(new Date().getHours()).padStart(2, '0') + ':' + String(new Date().getMinutes()).padStart(2, '0');
-    push({ action: 'log_prayer', chatId, prayer: prayerName, time: prayerTime });
+    const _t = new Date();
+    push({ action: 'log_prayer', chatId,
+           prayer: prayMatch[1][0].toUpperCase() + prayMatch[1].slice(1),
+           time: prayMatch[2] || String(_t.getHours()).padStart(2, '0') + ':' + String(_t.getMinutes()).padStart(2, '0') });
     continue;
   }
-  // Meditation logging: /meditate <minutes> or just minutes
-  const medMatch = text.match(/^(meditate|meditation|m)\s+(\d+)$/i);
+  // Meditation logging: /meditate <minutes>
+  const medMatch = text.match(/^\/?(?:meditate|meditation|m)\s+(\d+)$/i);
   if (medMatch) {
     cleanup(pend);
-    const duration = parseInt(medMatch[2]);
-    push({ action: 'log_meditation', chatId, duration });
+    push({ action: 'log_meditation', chatId, duration: parseInt(medMatch[1]) });
     continue;
   }
-  const lm = text.match(/^Log (Breakfast|Lunch|Dinner|Snack|Pre-workout|Post-workout|Early Morning|Mid-morning|Afternoon|Evening|Night)$/i);
-  if (lm) {
+  // Sleep logging: /sleep 7.5 (replaces today's sleep_hours)
+  const sleepMatch = text.match(/^\/?(?:sleep|slept)\s+(\d+(?:\.\d+)?)$/i);
+  if (sleepMatch) {
     cleanup(pend);
-    let category = lm[1][0].toUpperCase() + lm[1].slice(1).toLowerCase();
-    // Normalize multi-word categories to title case
-    if (category.includes('-')) {
-      // e.g., Pre-workout, Post-workout, Early Morning, Mid-morning
-      category = lm[1].replace(/-/g, ' ').replace(/\b\w/g, l => l.toUpperCase()).replace(/ /g, '-').replace(/-/g, ' ');
-      if (category.includes('Pre')) category = 'Pre-workout';
-      if (category.includes('Post')) category = 'Post-workout';
-      if (category.includes('Early')) category = 'Early Morning';
-      if (category.includes('Mid')) category = 'Mid-morning';
-    }
-    sd.pending[chatId] = { category, step: 'await_input', ts: Date.now() };
-    push({ action: 'ask', chatId, category });
+    push({ action: 'log_sleep', chatId, hours: parseFloat(sleepMatch[1]) });
     continue;
+  }
+  const lm = text.match(/^log\s+(.+)$/i);
+  if (lm) {
+    const category = normCat(lm[1]);
+    if (category) {
+      cleanup(pend);
+      sd.pending[chatId] = { category, step: 'await_input', ts: Date.now() };
+      push({ action: 'ask', chatId, category });
+      continue;
+    }
   }
 
   if (pend && pend.step === 'await_confirm') {
@@ -254,17 +260,8 @@ for (let idx = 0; idx < input.length; idx++) {
     let i = 0;
     for (let guard = 0; guard < 2; guard++) {
       if (timeRe.test(p[i] || '')) { time = p[i]; i++; continue; }
-      if (/^(breakfast|lunch|dinner|snack|pre-workout|post-workout|early-morning|mid-morning|evening|afternoon|night)$/i.test(p[i] || '')) {
-        let category = p[i];
-        // Normalize to proper category names
-        if (/pre-workout/i.test(category)) category = 'Pre-workout';
-        else if (/post-workout/i.test(category)) category = 'Post-workout';
-        else if (/early-morning/i.test(category)) category = 'Early Morning';
-        else if (/mid-morning/i.test(category)) category = 'Mid-morning';
-        else category = category[0].toUpperCase() + category.slice(1).toLowerCase();
-        i++;
-        continue;
-      }
+      const cat = normCat(p[i] || '');
+      if (cat) { category = cat; i++; continue; }
       break;
     }
     const items = p[i] ? [p[i]] : pend.vision.items;
@@ -315,34 +312,8 @@ for (let idx = 0; idx < input.length; idx++) {
 return out;
 """}, [900, 800])
 
-# Action for logging prayer
-is_prayer = N("is_prayer_action", "Is Prayer Log Action?", "n8n-nodes-base.if", 1,
-             {"conditions": {"string": [{"value1": "={{ $json.action }}", "value2": "log_prayer"}]}}, [1100, 820])
-log_prayer_node = N("Log Prayer", "Log Prayer", "n8n-nodes-base.code", 2,
-             {"mode": "runOnceForAllItems", "jsCode": r"""
-const actions = $('Interpret Message').all().map(i => i.json).filter(a => a && a.action === 'log_prayer');
-const out = [];
-for (const a of actions) {
-  out.push({ json: { chatId: a.chatId, prayer: a.prayer, time: a.time } });
-}
-return out;
-"""}, [1300, 820])
-
-# Action for logging meditation
-is_meditation = N("is_meditation_action", "Is Meditation Log Action?", "n8n-nodes-base.if", 1,
-             {"conditions": {"string": [{"value1": "={{ $json.action }}", "value2": "log_meditation"}]}}, [1100, 850])
-log_meditation_node = N("Log Meditation", "Log Meditation", "n8n-nodes-base.code", 2,
-             {"mode": "runOnceForAllItems", "jsCode": r"""
-const actions = $('Interpret Message').all().map(i => i.json).filter(a => a && a.action === 'log_meditation');
-const out = [];
-for (const a of actions) {
-  out.push({ json: { chatId: a.chatId, duration: a.duration } });
-}
-return out;
-"""}, [1300, 850])
-
 is_log = N("is_log_action", "Is Log Action?", "n8n-nodes-base.if", 1,
-           {"conditions": {"string": [{"value1": "={{ $json.action }}", "value2": "log"}]}}, [1100, 800])
+           {"conditions": {"boolean": [{"value1": "={{ ['log', 'log_prayer', 'log_meditation', 'log_sleep'].includes($json.action) }}", "value2": True}]}}, [1100, 800])
 is_today = N("is_today_action", "Is Today Action?", "n8n-nodes-base.if", 1,
              {"conditions": {"string": [{"value1": "={{ $json.action }}", "value2": "today"}]}}, [1300, 800])
 is_undo = N("is_undo_action", "Is Undo Action?", "n8n-nodes-base.if", 1,
@@ -378,7 +349,7 @@ menu = N("send_menu", "Send Menu", "n8n-nodes-base.telegram", 1.1,
          [1900, 1100], cred=TG)
 helpn = N("help_message", "Help Message", "n8n-nodes-base.telegram", 1.1,
           {"chatId": "={{ $json.chatId }}",
-           "text": "🍽️ *Meal Logging* — Tap /menu or say 'Log Breakfast/Lunch/Dinner/Snack'\n⏰ *Prayer* — /pray <Name> <Time> e.g. '/pray Fajr 05:30'\n🧘 *Meditation* — /meditate <minutes> e.g. '/meditate 15'\n📊 *Today* — /today for today's totals\n⏪ *Undo* — /undo to remove the last entry\n📝 *Format* — For meals: 'Name | Calories | Protein'"},
+           "text": "🍽️ *Meal Logging* — Tap /menu or say 'Log Breakfast/Lunch/Dinner/Snack'\n⏰ *Prayer* — /pray <Name> <Time> e.g. '/pray Fajr 05:30'\n🧘 *Meditation* — /meditate <minutes> e.g. '/meditate 15'\n😴 *Sleep* — /sleep <hours> e.g. '/sleep 7.5'\n📊 *Today* — /today for today's totals\n⏪ *Undo* — /undo to remove the last entry\n📝 *Format* — For meals: 'Name | Calories | Protein'"},
           [1900, 1250], cred=TG)
 
 getfile = N("get_telegram_file", "Get Telegram File", "n8n-nodes-base.httpRequest", 4.1,
@@ -496,6 +467,8 @@ if (!raw.trim()) {
   return { json: { chatId: src.chatId, text: 'No log for today yet.' } };
 }
 const lines = raw.split('\n');
+const sm = raw.match(/^sleep_hours:\s*([\d.]+)/m);
+const sleepLine = sm && parseFloat(sm[1]) > 0 ? '\n😴 Sleep: ' + sm[1] + ' h' : '';
 const mealsIdx = lines.findIndex(l => /^meals:\s*(\[\s*\])?\s*$/.test(l));
 let cal = 0, prot = 0;
 const cats = [];
@@ -519,13 +492,13 @@ if (!cats.length && mealsIdx === -1) {
   prot = p ? Number(p[1]) : 0;
   if (cal || prot) {
     return { json: { chatId: src.chatId,
-      text: 'Today: ' + cal + ' kcal, ' + prot + ' g protein (no meal breakdown).' } };
+      text: 'Today: ' + cal + ' kcal, ' + prot + ' g protein (no meal breakdown).' + sleepLine } };
   }
 }
 const text = cats.length
   ? 'Today: ' + cats.length + ' meal' + (cats.length === 1 ? '' : 's') + ' — ' + cal + ' kcal, ' + prot + ' g protein.\n' + cats.join(', ')
   : 'No meals logged today yet.';
-return { json: { chatId: src.chatId, text } };
+return { json: { chatId: src.chatId, text: text + sleepLine } };
 """}, [1500, 500])
 today_msg = N("today_summary_message", "Today Summary Message", "n8n-nodes-base.telegram", 1.1,
               {"chatId": "={{ $json.chatId }}", "text": "={{ $json.text }}"},
@@ -648,9 +621,42 @@ merge = N("merge_yaml", "Merge YAML", "n8n-nodes-base.code", 2,
           {"mode": "runOnceForAllItems", "jsCode": r"""
 const _now = new Date();
 const today = _now.getFullYear() + '-' + String(_now.getMonth() + 1).padStart(2, '0') + '-' + String(_now.getDate()).padStart(2, '0');
-// All meals from this poll go into one commit: separate writes would each be based
-// on the same fetched file and the last one would silently drop the earlier meals.
-const actions = $('Interpret Message').all().map(i => i.json).filter(a => a && a.action === 'log');
+// All entries from this poll go into one commit: separate writes would each be based
+// on the same fetched file and the last one would silently drop the earlier entries.
+const acts = $('Interpret Message').all().map(i => i.json);
+const actions = acts.filter(a => a && a.action === 'log');
+const prayers = acts.filter(a => a && a.action === 'log_prayer');
+const meds = acts.filter(a => a && a.action === 'log_meditation');
+const sleeps = acts.filter(a => a && a.action === 'log_sleep');
+
+function appendActivity(old, metric, achieved) {
+  const entry = '  - metric: ' + JSON.stringify(metric) + '\n    achieved: ' + JSON.stringify(achieved);
+  if (!old.trim()) {
+    return '# Daily Log for ' + today + '\ndate: ' + today + '\nactivities:\n' + entry;
+  }
+  const lines = old.split('\n');
+  const idx = lines.findIndex(l => /^activities:\s*(\[\s*\])?\s*$/.test(l));
+  if (idx === -1) return old.replace(/\s*$/, '') + '\nactivities:\n' + entry;
+  lines[idx] = 'activities:';
+  let end = idx;
+  for (let i = idx + 1; i < lines.length; i++) {
+    if (/^\s+\S/.test(lines[i])) end = i;
+    else if (lines[i].trim() !== '') break;
+  }
+  const before = lines.slice(0, idx + 1);
+  const block = lines.slice(idx + 1, end + 1);
+  const after = lines.slice(end + 1);
+  return before.concat(block, entry.split('\n'), after).join('\n');
+}
+
+// Sleep is a single daily value: replace the top-level field instead of appending.
+function setSleep(old, hours) {
+  if (!old.trim()) {
+    return '# Daily Log for ' + today + '\ndate: ' + today + '\nsleep_hours: ' + hours;
+  }
+  if (/^sleep_hours:/m.test(old)) return old.replace(/^sleep_hours:.*$/m, 'sleep_hours: ' + hours);
+  return old.replace(/\s*$/, '') + '\nsleep_hours: ' + hours;
+}
 
 function appendMeal(old, meal) {
   const lines = old.split('\n');
@@ -707,9 +713,26 @@ for (const src of actions) {
                       ' — ' + totalCalories + ' kcal, ' + totalProtein + ' g protein' });
 }
 
+for (const src of prayers) {
+  old = appendActivity(old, 'Prayer - ' + src.prayer, src.time);
+  logged.push({ chatId: src.chatId, text: '✅ Logged ' + src.prayer + ' prayer at ' + src.time });
+}
+for (const src of meds) {
+  old = appendActivity(old, 'Meditation', src.duration + ' min');
+  logged.push({ chatId: src.chatId, text: '✅ Logged meditation — ' + src.duration + ' min' });
+}
+for (const src of sleeps) {
+  old = setSleep(old, src.hours);
+  logged.push({ chatId: src.chatId, text: '✅ Logged sleep: ' + src.hours + ' h' });
+}
+
+const labels = actions.map(a => a.category)
+  .concat(prayers.map(p => p.prayer + ' prayer'))
+  .concat(meds.length ? ['Meditation'] : [])
+  .concat(sleeps.length ? ['Sleep'] : []);
 return { json: { newContent: old, sha: sha, hasFile: !!sha,
-                 chatId: actions.length ? actions[0].chatId : '',
-                 commitMessage: 'Log ' + actions.map(a => a.category).join(', ') + ' via n8n',
+                 chatId: (actions[0] || prayers[0] || meds[0] || sleeps[0] || {}).chatId || '',
+                 commitMessage: 'Log ' + labels.join(', ') + ' via n8n',
                  logged } };
 """}, [1500, 650])
 has_file = N("has_existing_file", "Has Existing File?", "n8n-nodes-base.if", 1,
