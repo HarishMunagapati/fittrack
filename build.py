@@ -99,10 +99,14 @@ def parse(path):
             errors.append("each meal needs a category")
             continue
         items = meal_items(meal)
+        # Handle pipe-delimited images for multiple photos per meal.
+        rawImage = meal.get("image") or ""
+        images = [i.strip() for i in str(rawImage).split('|') if i.strip()]
         meals.append({
             "category": str(meal["category"]),
             "time": meal_time(meal.get("time")),
-            "image": str(meal.get("image") or ""),
+            "image": images[0] if images else "",
+            "images": images,  # All images for display thumbnails.
             "items": items,
             "calories": sum(i["calories"] for i in items),
             "protein": sum(i["protein"] for i in items),

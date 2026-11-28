@@ -110,9 +110,12 @@
       container.innerHTML = logs.map(log => {
         const mealRows = (log.meals || []).map(m => {
           const items = m.items && m.items.length ? m.items : [{ food: '—', portion: '', calories: 0, protein: 0 }];
+          // Support multiple images via m.images array (pipe-delimited in YAML, split in build.py).
+          const displayImages = m.images || (m.image ? [m.image] : []);
+          const imgHtml = displayImages.map(img => `<img class="meal-thumb" src="${escAttr(img)}" alt="${escAttr(m.category)} photo ${img}" loading="lazy">`).join('');
           return items.map((it, i) => `
             <tr>
-              ${i === 0 ? `<td rowspan="${items.length}" class="meal-cell"><strong>${esc(m.category)}</strong>${m.time ? `<div style="font-size:0.7rem; color:var(--muted); font-weight:600; margin-top:0.1rem;">${esc(m.time)}</div>` : ''}<div class="meal-total">${(m.calories ?? 0).toLocaleString()} kcal · ${m.protein ?? 0} g</div>${m.image ? `<img class="meal-thumb" src="${escAttr(m.image)}" alt="${escAttr(m.category)} photo" loading="lazy">` : ''}</td>` : ''}
+              ${i === 0 ? `<td rowspan="${items.length}" class="meal-cell"><strong>${esc(m.category)}</strong>${m.time ? `<div style="font-size:0.7rem; color:var(--muted); font-weight:600; margin-top:0.1rem;">${esc(m.time)}</div>` : ''}<div class="meal-total">${(m.calories ?? 0).toLocaleString()} kcal · ${m.protein ?? 0} g</div>${imgHtml}</td>` : ''}
               <td>${esc(it.food)}</td>
               <td>${esc(it.portion) || '—'}</td>
               <td class="num">${it.calories ? `${it.calories} kcal` : '—'}</td>

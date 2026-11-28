@@ -401,18 +401,23 @@ while (items.length < n) items.push('Item ' + (items.length + 1));
 while (calories.length < n) calories.push(0);
 while (protein.length < n) protein.push(0);
 
-// Only link the photo when GitHub actually stored it.
+// Get image from Store output (GitHub uploads the photo and returns the path).
 const stored = $input.item.json || {};
-const image = stored.content && stored.content.path ? stored.content.path : '';
+const newImagePath = stored.content && stored.content.path ? stored.content.path : '';
+
+// Accumulate images: support multiple photos per meal via pipe-delimited storage.
+const sd = $getWorkflowStaticData('global');
+const pendingImages = (sd.pending && sd.pending[src.chatId] && sd.pending[src.chatId].vision && sd.pending[src.chatId].vision.images) || '';
+const delimiter = pendingImages && newImagePath ? '|' : '';
+const allImages = pendingImages + delimiter + newImagePath;
 
 const _now = new Date();
 const time = String(_now.getHours()).padStart(2, '0') + ':' + String(_now.getMinutes()).padStart(2, '0');
-const sd = $getWorkflowStaticData('global');
 sd.pending = sd.pending || {};
 sd.pending[src.chatId] = { category: src.category, step: 'await_confirm', ts: Date.now(),
-  vision: { items, calories, protein, time, image } };
+  vision: { items, calories, protein, time, image: allImages, images: allImages } };
 return { json: { chatId: src.chatId, category: src.category, items, calories, protein,
-                 time, image, failed } };
+                 time, image: allImages, failed } };
 """}, [2900, 800])
 confirm = N("confirm_vision", "Confirm Vision", "n8n-nodes-base.telegram", 1.1,
             {"chatId": "={{ $json.chatId }}",
@@ -505,13 +510,17 @@ function removeLast(raw) {
   while (removeEnd + 1 < lines.length && lines[removeEnd + 1].trim() === '') removeEnd++;
   const cm = lines[start].match(/category:\s*"?([^"\n]+)"?/);
   const block = lines.slice(start, end + 1).join('\n');
-  const im = block.match(/^\s+image:\s*"?([^"\n]+)"?/m);
+  // Handle pipe-delimited images for multiple photos per meal.
+  const im = block.match(/^\s+image:\s*"?([^"\n|]+(?:\|[^"\n|]+)*)"?/m);
+  const allImages = im ? im[1].split('|').map(s => s.trim()) : [];
   const head = lines.slice(0, start);
   if (starts.length === 1) head[mealsIdx] = 'meals: []';
   return {
     updated: head.concat(lines.slice(removeEnd + 1)).join('\n'),
     category: cm ? cm[1].trim() : 'meal',
-    image: im ? im[1].trim() : ''
+    // Return all images for deletion (pipe-delimited string).
+    image: allImages.join('|'),
+    images: allImages
   };
 }
 
@@ -521,8 +530,15 @@ if (old.trim() && sha) {
     const r = removeLast(old);
     if (!r) break;
     old = r.updated;
-    removed.push({ chatId: a.chatId, image: r.image,
-                   text: 'Removed ' + r.category + ' from today.' });
+    // Delete each image in the removed meal.
+    const imgsToDelete = r.images || (r.image ? r.image.split('|').map(s => s.trim()) : []);
+    if (imgsToDelete.length) {
+      for (const img of imgsToDelete) {
+        removed.push({ chatId: a.chatId, image: img, text: 'Removed ' + r.category + ' from today.' });
+      }
+    } else {
+      removed.push({ chatId: a.chatId, image: '', text: 'Removed ' + r.category + ' from today.' });
+    }
   }
 }
 const chatId = actions.length ? actions[0].chatId : '';
