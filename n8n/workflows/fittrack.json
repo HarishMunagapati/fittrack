@@ -23,10 +23,9 @@
     },
     {
       "parameters": {
-        "repository": "fittrack",
-        "owner": "HarishMunagapati",
+        "repository": "={{ $('Config').first().json.GITHUB_REPO }}",
+        "owner": "={{ $('Config').first().json.GITHUB_OWNER }}",
         "filePath": "logs/{{ $now.format('YYYY-MM-DD') }}.yaml",
-        "token": "your_github_pat_here",
         "resource": "file",
         "operation": "get",
         "options": {}
@@ -39,7 +38,13 @@
         300,
         100
       ],
-      "onError": "continueRegularOutput"
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "githubApi": {
+          "id": "lxAoo9g165uaVDqN",
+          "name": "n8n-fittrack-sync-git"
+        }
+      }
     },
     {
       "parameters": {
@@ -76,8 +81,8 @@
     },
     {
       "parameters": {
-        "chatId": "your_chat_id_here",
-        "text": "\ud83c\udf73 *Breakfast Time!*",
+        "chatId": "={{ $('Config').first().json.TELEGRAM_CHAT_ID }}",
+        "text": "🍳 *Breakfast Time!*",
         "additionalFields": {
           "parse_mode": "Markdown"
         },
@@ -103,7 +108,8 @@
       ],
       "credentials": {
         "telegramApi": {
-          "id": "telegram-api-credential"
+          "id": "telegram-api-credential",
+          "name": "site-hfitness-telegram"
         }
       }
     },
@@ -129,10 +135,9 @@
     },
     {
       "parameters": {
-        "repository": "fittrack",
-        "owner": "HarishMunagapati",
+        "repository": "={{ $('Config').first().json.GITHUB_REPO }}",
+        "owner": "={{ $('Config').first().json.GITHUB_OWNER }}",
         "filePath": "logs/{{ $now.format('YYYY-MM-DD') }}.yaml",
-        "token": "your_github_pat_here",
         "resource": "file",
         "operation": "get",
         "options": {}
@@ -145,7 +150,13 @@
         300,
         300
       ],
-      "onError": "continueRegularOutput"
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "githubApi": {
+          "id": "lxAoo9g165uaVDqN",
+          "name": "n8n-fittrack-sync-git"
+        }
+      }
     },
     {
       "parameters": {
@@ -182,8 +193,8 @@
     },
     {
       "parameters": {
-        "chatId": "your_chat_id_here",
-        "text": "\ud83c\udf7d\ufe0f *Lunch Time!*",
+        "chatId": "={{ $('Config').first().json.TELEGRAM_CHAT_ID }}",
+        "text": "🍽️ *Lunch Time!*",
         "additionalFields": {
           "parse_mode": "Markdown"
         },
@@ -209,7 +220,8 @@
       ],
       "credentials": {
         "telegramApi": {
-          "id": "telegram-api-credential"
+          "id": "telegram-api-credential",
+          "name": "site-hfitness-telegram"
         }
       }
     },
@@ -235,10 +247,9 @@
     },
     {
       "parameters": {
-        "repository": "fittrack",
-        "owner": "HarishMunagapati",
+        "repository": "={{ $('Config').first().json.GITHUB_REPO }}",
+        "owner": "={{ $('Config').first().json.GITHUB_OWNER }}",
         "filePath": "logs/{{ $now.format('YYYY-MM-DD') }}.yaml",
-        "token": "your_github_pat_here",
         "resource": "file",
         "operation": "get",
         "options": {}
@@ -251,7 +262,13 @@
         300,
         500
       ],
-      "onError": "continueRegularOutput"
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "githubApi": {
+          "id": "lxAoo9g165uaVDqN",
+          "name": "n8n-fittrack-sync-git"
+        }
+      }
     },
     {
       "parameters": {
@@ -288,8 +305,8 @@
     },
     {
       "parameters": {
-        "chatId": "your_chat_id_here",
-        "text": "\ud83e\udd57 *Dinner Time!*",
+        "chatId": "={{ $('Config').first().json.TELEGRAM_CHAT_ID }}",
+        "text": "🥗 *Dinner Time!*",
         "additionalFields": {
           "parse_mode": "Markdown"
         },
@@ -315,7 +332,8 @@
       ],
       "credentials": {
         "telegramApi": {
-          "id": "telegram-api-credential"
+          "id": "telegram-api-credential",
+          "name": "site-hfitness-telegram"
         }
       }
     },
@@ -349,8 +367,8 @@
     },
     {
       "parameters": {
-        "chatId": "your_chat_id_here",
-        "text": "\ud83d\udca7 *Water check* \u2014 drink a glass and log it on the dashboard.",
+        "chatId": "={{ $('Config').first().json.TELEGRAM_CHAT_ID }}",
+        "text": "💧 *Water check* — drink a glass and log it on the dashboard.",
         "additionalFields": {
           "parse_mode": "Markdown"
         }
@@ -365,38 +383,10 @@
       ],
       "credentials": {
         "telegramApi": {
-          "id": "telegram-api-credential"
+          "id": "telegram-api-credential",
+          "name": "site-hfitness-telegram"
         }
       }
-    },
-    {
-      "parameters": {},
-      "id": "set_commands_trigger",
-      "name": "Set Bot Commands",
-      "type": "n8n-nodes-base.manualTrigger",
-      "typeVersion": 1,
-      "position": [
-        100,
-        1600
-      ]
-    },
-    {
-      "parameters": {
-        "method": "POST",
-        "url": "=https://api.telegram.org/botyour_bot_token_here/setMyCommands",
-        "sendBody": true,
-        "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ commands: [{ command: 'menu', description: 'Log a meal' }, { command: 'today', description: 'Today totals' }, { command: 'undo', description: 'Remove the last meal' }, { command: 'help', description: 'Show help' }] }) }}",
-        "options": {}
-      },
-      "id": "set_telegram_commands",
-      "name": "Set Telegram Commands",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.1,
-      "position": [
-        300,
-        1600
-      ]
     },
     {
       "parameters": {
@@ -434,10 +424,9 @@
     },
     {
       "parameters": {
-        "repository": "fittrack",
-        "owner": "HarishMunagapati",
+        "repository": "={{ $('Config').first().json.GITHUB_REPO }}",
+        "owner": "={{ $('Config').first().json.GITHUB_OWNER }}",
         "filePath": "={{ $json.image }}",
-        "token": "your_github_pat_here",
         "resource": "file",
         "operation": "delete",
         "commitMessage": "=Remove abandoned meal photo via n8n"
@@ -452,67 +441,11 @@
       ],
       "credentials": {
         "githubApi": {
-          "id": "github-cred-id"
+          "id": "lxAoo9g165uaVDqN",
+          "name": "n8n-fittrack-sync-git"
         }
       },
       "onError": "continueRegularOutput"
-    },
-    {
-      "parameters": {
-        "jsCode": "const sd = $getWorkflowStaticData('global');\nreturn [{ json: { offset: sd.lastUpdateId ? sd.lastUpdateId + 1 : 0 } }];"
-      },
-      "id": "load_offset",
-      "name": "Load Offset",
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
-      "position": [
-        100,
-        800
-      ]
-    },
-    {
-      "parameters": {
-        "method": "GET",
-        "url": "=https://api.telegram.org/botyour_bot_token_here/getUpdates",
-        "sendQuery": true,
-        "queryParameters": {
-          "parameters": [
-            {
-              "name": "offset",
-              "value": "={{ $json.offset }}"
-            }
-          ]
-        },
-        "options": {
-          "response": {
-            "response": {
-              "neverError": true
-            }
-          }
-        }
-      },
-      "id": "telegram_get_updates",
-      "name": "Get Telegram Updates",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.1,
-      "position": [
-        300,
-        800
-      ],
-      "onError": "continueRegularOutput"
-    },
-    {
-      "parameters": {
-        "jsCode": "\nconst res = $json;\nif (!res || !res.ok || !Array.isArray(res.result) || res.result.length === 0) return [];\nconst out = [];\nlet maxId = 0;\nfor (const u of res.result) {\n  if (u.update_id > maxId) maxId = u.update_id;\n  if (u.message) out.push({ json: { message: u.message, updateId: u.update_id } });\n}\nreturn out;\n"
-      },
-      "id": "parse_telegram_updates",
-      "name": "Parse Updates & Advance Offset",
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
-      "position": [
-        500,
-        800
-      ]
     },
     {
       "parameters": {
@@ -520,7 +453,7 @@
           "string": [
             {
               "value1": "={{ String($json.message.chat.id) }}",
-              "value2": "your_chat_id_here"
+              "value2": "={{ String($('Config').first().json.TELEGRAM_CHAT_ID) }}"
             }
           ]
         }
@@ -537,7 +470,7 @@
     {
       "parameters": {
         "chatId": "={{ $json.message.chat.id }}",
-        "text": "\u26d4 *Unauthorized Access.* You are not authorized to use this bot.",
+        "text": "⛔ *Unauthorized Access.* You are not authorized to use this bot.",
         "additionalFields": {
           "parse_mode": "Markdown"
         }
@@ -552,7 +485,8 @@
       ],
       "credentials": {
         "telegramApi": {
-          "id": "telegram-api-credential"
+          "id": "telegram-api-credential",
+          "name": "site-hfitness-telegram"
         }
       }
     },
@@ -651,10 +585,9 @@
     },
     {
       "parameters": {
-        "repository": "fittrack",
-        "owner": "HarishMunagapati",
+        "repository": "={{ $('Config').first().json.GITHUB_REPO }}",
+        "owner": "={{ $('Config').first().json.GITHUB_OWNER }}",
         "filePath": "={{ $json.image }}",
-        "token": "your_github_pat_here",
         "resource": "file",
         "operation": "delete",
         "commitMessage": "=Remove abandoned meal photo via n8n"
@@ -669,7 +602,8 @@
       ],
       "credentials": {
         "githubApi": {
-          "id": "github-cred-id"
+          "id": "lxAoo9g165uaVDqN",
+          "name": "n8n-fittrack-sync-git"
         }
       },
       "onError": "continueRegularOutput"
@@ -749,14 +683,15 @@
       ],
       "credentials": {
         "telegramApi": {
-          "id": "telegram-api-credential"
+          "id": "telegram-api-credential",
+          "name": "site-hfitness-telegram"
         }
       }
     },
     {
       "parameters": {
         "chatId": "={{ $json.chatId }}",
-        "text": "\ud83c\udf7d\ufe0f *Main Menu* \u2014 what would you like to log?",
+        "text": "🍽️ *Main Menu* — what would you like to log?",
         "additionalFields": {
           "parse_mode": "Markdown"
         },
@@ -793,7 +728,8 @@
       ],
       "credentials": {
         "telegramApi": {
-          "id": "telegram-api-credential"
+          "id": "telegram-api-credential",
+          "name": "site-hfitness-telegram"
         }
       }
     },
@@ -812,61 +748,33 @@
       ],
       "credentials": {
         "telegramApi": {
-          "id": "telegram-api-credential"
+          "id": "telegram-api-credential",
+          "name": "site-hfitness-telegram"
         }
       }
     },
     {
       "parameters": {
-        "method": "GET",
-        "url": "=https://api.telegram.org/botyour_bot_token_here/getFile",
-        "sendQuery": true,
-        "queryParameters": {
-          "parameters": [
-            {
-              "name": "file_id",
-              "value": "={{ $json.fileId }}"
-            }
-          ]
-        },
-        "options": {
-          "response": {
-            "response": {
-              "neverError": true
-            }
-          }
-        }
+        "resource": "file",
+        "operation": "get",
+        "fileId": "={{ $json.fileId }}",
+        "download": true,
+        "additionalFields": {}
       },
       "id": "get_telegram_file",
       "name": "Get Telegram File",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.1,
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.1,
       "position": [
         1900,
         800
-      ]
-    },
-    {
-      "parameters": {
-        "method": "GET",
-        "url": "=https://api.telegram.org/file/botyour_bot_token_here/{{ $json.result.file_path }}",
-        "options": {
-          "response": {
-            "response": {
-              "responseFormat": "file",
-              "outputPropertyName": "data"
-            }
-          }
+      ],
+      "credentials": {
+        "telegramApi": {
+          "id": "telegram-api-credential",
+          "name": "site-hfitness-telegram"
         }
-      },
-      "id": "download_photo",
-      "name": "Download Photo",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.1,
-      "position": [
-        2100,
-        800
-      ]
+      }
     },
     {
       "parameters": {
@@ -885,7 +793,7 @@
     {
       "parameters": {
         "method": "POST",
-        "url": "https://your_llm_api_url",
+        "url": "={{ $('Config').first().json.FREELLMAPI_URL }}",
         "sendHeaders": true,
         "sendBody": true,
         "contentType": "multipart-form-data",
@@ -893,7 +801,7 @@
           "parameters": [
             {
               "name": "model",
-              "value": "gpt-4o"
+              "value": "={{ $('Config').first().json.LLM_MODEL || 'gpt-4o' }}"
             },
             {
               "name": "prompt",
@@ -922,14 +830,10 @@
     {
       "parameters": {
         "method": "PUT",
-        "url": "=https://api.github.com/repos/HarishMunagapati/fittrack/contents/{{ $('Prepare Image').item.json.imagePath }}",
+        "url": "=https://api.github.com/repos/{{ $('Config').first().json.GITHUB_OWNER }}/{{ $('Config').first().json.GITHUB_REPO }}/contents/{{ $('Prepare Image').item.json.imagePath }}",
         "sendHeaders": true,
         "headerParameters": {
           "parameters": [
-            {
-              "name": "Authorization",
-              "value": "=Bearer your_github_pat_here"
-            },
             {
               "name": "Accept",
               "value": "application/vnd.github+json"
@@ -943,7 +847,9 @@
         "sendBody": true,
         "specifyBody": "json",
         "jsonBody": "={{ JSON.stringify({ message: 'Add meal photo ' + $('Prepare Image').item.json.imagePath, content: $('Prepare Image').item.json.imageBase64 }) }}",
-        "options": {}
+        "options": {},
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "githubApi"
       },
       "id": "store_image",
       "name": "Store Image",
@@ -953,7 +859,13 @@
         2700,
         800
       ],
-      "onError": "continueRegularOutput"
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "githubApi": {
+          "id": "lxAoo9g165uaVDqN",
+          "name": "n8n-fittrack-sync-git"
+        }
+      }
     },
     {
       "parameters": {
@@ -972,7 +884,7 @@
     {
       "parameters": {
         "chatId": "={{ $json.chatId }}",
-        "text": "={{ $json.failed ? $json.category + ': I could not read that photo. Reply: Name | Calories | Protein' : $json.category + ' estimate: ' + $json.items.join(', ') + ' \u2014 ' + $json.calories.join('+') + ' kcal, ' + $json.protein.join('+') + ' g protein.\\nIs this correct? Reply Yes, or No | Category | Name | Cals | Prot.' }}"
+        "text": "={{ $json.failed ? $json.category + ': I could not read that photo. Reply: Name | Calories | Protein' : $json.category + ' estimate: ' + $json.items.join(', ') + ' — ' + $json.calories.join('+') + ' kcal, ' + $json.protein.join('+') + ' g protein.\\nIs this correct? Reply Yes, or No | Category | Name | Cals | Prot.' }}"
       },
       "id": "confirm_vision",
       "name": "Confirm Vision",
@@ -984,16 +896,16 @@
       ],
       "credentials": {
         "telegramApi": {
-          "id": "telegram-api-credential"
+          "id": "telegram-api-credential",
+          "name": "site-hfitness-telegram"
         }
       }
     },
     {
       "parameters": {
-        "repository": "fittrack",
-        "owner": "HarishMunagapati",
+        "repository": "={{ $('Config').first().json.GITHUB_REPO }}",
+        "owner": "={{ $('Config').first().json.GITHUB_OWNER }}",
         "filePath": "logs/{{ $now.format('YYYY-MM-DD') }}.yaml",
-        "token": "your_github_pat_here",
         "resource": "file",
         "operation": "get",
         "options": {}
@@ -1008,7 +920,8 @@
       ],
       "credentials": {
         "githubApi": {
-          "id": "github-cred-id"
+          "id": "lxAoo9g165uaVDqN",
+          "name": "n8n-fittrack-sync-git"
         }
       },
       "onError": "continueRegularOutput"
@@ -1016,7 +929,7 @@
     {
       "parameters": {
         "mode": "runOnceForEachItem",
-        "jsCode": "\nconst src = $('Interpret Message').item.json;\nconst gh = $input.item.json || {};\nlet raw = gh.content ? Buffer.from(gh.content, 'base64').toString('utf-8') : '';\nif (!raw.trim()) {\n  return { json: { chatId: src.chatId, text: 'No log for today yet.' } };\n}\nconst lines = raw.split('\\n');\nconst mealsIdx = lines.findIndex(l => /^meals:\\s*(\\[\\s*\\])?\\s*$/.test(l));\nlet cal = 0, prot = 0;\nconst cats = [];\nif (mealsIdx !== -1) {\n  for (let i = mealsIdx + 1; i < lines.length; i++) {\n    const line = lines[i];\n    if (line.trim() !== '' && !/^\\s/.test(line)) break;\n    const cat = line.match(/^\\s+- category:\\s*\"?([^\"\\n]+)\"?/);\n    if (cat) cats.push(cat[1].trim());\n    const m = line.match(/^\\s+(calories|protein):\\s*(.+)$/);\n    if (m) {\n      const total = (m[2].match(/\\d+/g) || []).reduce((a, b) => a + Number(b), 0);\n      if (m[1] === 'calories') cal += total; else prot += total;\n    }\n  }\n}\nif (!cats.length && mealsIdx === -1) {\n  const c = raw.match(/^calories:\\s*(\\d+)/m);\n  const p = raw.match(/^protein:\\s*(\\d+)/m);\n  cal = c ? Number(c[1]) : 0;\n  prot = p ? Number(p[1]) : 0;\n  if (cal || prot) {\n    return { json: { chatId: src.chatId,\n      text: 'Today: ' + cal + ' kcal, ' + prot + ' g protein (no meal breakdown).' } };\n  }\n}\nconst text = cats.length\n  ? 'Today: ' + cats.length + ' meal' + (cats.length === 1 ? '' : 's') + ' \u2014 ' + cal + ' kcal, ' + prot + ' g protein.\\n' + cats.join(', ')\n  : 'No meals logged today yet.';\nreturn { json: { chatId: src.chatId, text } };\n"
+        "jsCode": "\nconst src = $('Interpret Message').item.json;\nconst gh = $input.item.json || {};\nlet raw = gh.content ? Buffer.from(gh.content, 'base64').toString('utf-8') : '';\nif (!raw.trim()) {\n  return { json: { chatId: src.chatId, text: 'No log for today yet.' } };\n}\nconst lines = raw.split('\\n');\nconst mealsIdx = lines.findIndex(l => /^meals:\\s*(\\[\\s*\\])?\\s*$/.test(l));\nlet cal = 0, prot = 0;\nconst cats = [];\nif (mealsIdx !== -1) {\n  for (let i = mealsIdx + 1; i < lines.length; i++) {\n    const line = lines[i];\n    if (line.trim() !== '' && !/^\\s/.test(line)) break;\n    const cat = line.match(/^\\s+- category:\\s*\"?([^\"\\n]+)\"?/);\n    if (cat) cats.push(cat[1].trim());\n    const m = line.match(/^\\s+(calories|protein):\\s*(.+)$/);\n    if (m) {\n      const total = (m[2].match(/\\d+/g) || []).reduce((a, b) => a + Number(b), 0);\n      if (m[1] === 'calories') cal += total; else prot += total;\n    }\n  }\n}\nif (!cats.length && mealsIdx === -1) {\n  const c = raw.match(/^calories:\\s*(\\d+)/m);\n  const p = raw.match(/^protein:\\s*(\\d+)/m);\n  cal = c ? Number(c[1]) : 0;\n  prot = p ? Number(p[1]) : 0;\n  if (cal || prot) {\n    return { json: { chatId: src.chatId,\n      text: 'Today: ' + cal + ' kcal, ' + prot + ' g protein (no meal breakdown).' } };\n  }\n}\nconst text = cats.length\n  ? 'Today: ' + cats.length + ' meal' + (cats.length === 1 ? '' : 's') + ' — ' + cal + ' kcal, ' + prot + ' g protein.\\n' + cats.join(', ')\n  : 'No meals logged today yet.';\nreturn { json: { chatId: src.chatId, text } };\n"
       },
       "id": "summarize_today",
       "name": "Summarize Today",
@@ -1042,16 +955,16 @@
       ],
       "credentials": {
         "telegramApi": {
-          "id": "telegram-api-credential"
+          "id": "telegram-api-credential",
+          "name": "site-hfitness-telegram"
         }
       }
     },
     {
       "parameters": {
-        "repository": "fittrack",
-        "owner": "HarishMunagapati",
+        "repository": "={{ $('Config').first().json.GITHUB_REPO }}",
+        "owner": "={{ $('Config').first().json.GITHUB_OWNER }}",
         "filePath": "logs/{{ $now.format('YYYY-MM-DD') }}.yaml",
-        "token": "your_github_pat_here",
         "resource": "file",
         "operation": "get",
         "options": {}
@@ -1066,7 +979,8 @@
       ],
       "credentials": {
         "githubApi": {
-          "id": "github-cred-id"
+          "id": "lxAoo9g165uaVDqN",
+          "name": "n8n-fittrack-sync-git"
         }
       },
       "onError": "continueRegularOutput",
@@ -1122,12 +1036,11 @@
     },
     {
       "parameters": {
-        "repository": "fittrack",
-        "owner": "HarishMunagapati",
+        "repository": "={{ $('Config').first().json.GITHUB_REPO }}",
+        "owner": "={{ $('Config').first().json.GITHUB_OWNER }}",
         "filePath": "logs/{{ $now.format('YYYY-MM-DD') }}.yaml",
         "fileContent": "={{ $json.newContent }}",
         "sha": "={{ $json.sha }}",
-        "token": "your_github_pat_here",
         "resource": "file",
         "operation": "edit",
         "commitMessage": "=Remove last meal via n8n"
@@ -1142,7 +1055,8 @@
       ],
       "credentials": {
         "githubApi": {
-          "id": "github-cred-id"
+          "id": "lxAoo9g165uaVDqN",
+          "name": "n8n-fittrack-sync-git"
         }
       },
       "onError": "continueErrorOutput"
@@ -1169,10 +1083,9 @@
     },
     {
       "parameters": {
-        "repository": "fittrack",
-        "owner": "HarishMunagapati",
+        "repository": "={{ $('Config').first().json.GITHUB_REPO }}",
+        "owner": "={{ $('Config').first().json.GITHUB_OWNER }}",
         "filePath": "={{ $json.image }}",
-        "token": "your_github_pat_here",
         "resource": "file",
         "operation": "delete",
         "commitMessage": "=Remove photo for undone meal via n8n"
@@ -1187,7 +1100,8 @@
       ],
       "credentials": {
         "githubApi": {
-          "id": "github-cred-id"
+          "id": "lxAoo9g165uaVDqN",
+          "name": "n8n-fittrack-sync-git"
         }
       },
       "onError": "continueRegularOutput"
@@ -1195,7 +1109,7 @@
     {
       "parameters": {
         "chatId": "={{ $json.chatId }}",
-        "text": "={{ '\u2705 ' + $json.text }}"
+        "text": "={{ '✅ ' + $json.text }}"
       },
       "id": "undo_confirmation",
       "name": "Undo Confirmation",
@@ -1207,14 +1121,15 @@
       ],
       "credentials": {
         "telegramApi": {
-          "id": "telegram-api-credential"
+          "id": "telegram-api-credential",
+          "name": "site-hfitness-telegram"
         }
       }
     },
     {
       "parameters": {
         "chatId": "={{ $('Remove Last Meal').first().json.chatId }}",
-        "text": "\u274c Could not undo. Please try again."
+        "text": "❌ Could not undo. Please try again."
       },
       "id": "undo_failed",
       "name": "Undo Failed",
@@ -1226,7 +1141,8 @@
       ],
       "credentials": {
         "telegramApi": {
-          "id": "telegram-api-credential"
+          "id": "telegram-api-credential",
+          "name": "site-hfitness-telegram"
         }
       }
     },
@@ -1245,16 +1161,16 @@
       ],
       "credentials": {
         "telegramApi": {
-          "id": "telegram-api-credential"
+          "id": "telegram-api-credential",
+          "name": "site-hfitness-telegram"
         }
       }
     },
     {
       "parameters": {
-        "repository": "fittrack",
-        "owner": "HarishMunagapati",
+        "repository": "={{ $('Config').first().json.GITHUB_REPO }}",
+        "owner": "={{ $('Config').first().json.GITHUB_OWNER }}",
         "filePath": "logs/{{ $now.format('YYYY-MM-DD') }}.yaml",
-        "token": "your_github_pat_here",
         "resource": "file",
         "operation": "get",
         "options": {}
@@ -1269,7 +1185,8 @@
       ],
       "credentials": {
         "githubApi": {
-          "id": "github-cred-id"
+          "id": "lxAoo9g165uaVDqN",
+          "name": "n8n-fittrack-sync-git"
         }
       },
       "onError": "continueRegularOutput",
@@ -1278,7 +1195,7 @@
     {
       "parameters": {
         "mode": "runOnceForAllItems",
-        "jsCode": "\nconst _now = new Date();\nconst today = _now.getFullYear() + '-' + String(_now.getMonth() + 1).padStart(2, '0') + '-' + String(_now.getDate()).padStart(2, '0');\n// All meals from this poll go into one commit: separate writes would each be based\n// on the same fetched file and the last one would silently drop the earlier meals.\nconst actions = $('Interpret Message').all().map(i => i.json).filter(a => a && a.action === 'log');\n\nfunction appendMeal(old, meal) {\n  const lines = old.split('\\n');\n  const idx = lines.findIndex(l => /^meals:\\s*(\\[\\s*\\])?\\s*$/.test(l));\n  if (!old.trim()) {\n    return '# Daily Log for ' + today + '\\ndate: ' + today + '\\nmeals:\\n' + meal;\n  }\n  if (idx === -1) return old.replace(/\\s*$/, '') + '\\nmeals:\\n' + meal;\n  lines[idx] = 'meals:';\n  let end = idx;\n  for (let i = idx + 1; i < lines.length; i++) {\n    if (/^\\s+\\S/.test(lines[i])) end = i;\n    else if (lines[i].trim() !== '') break;\n  }\n  const before = lines.slice(0, idx + 1);\n  const block = lines.slice(idx + 1, end + 1);\n  const after = lines.slice(end + 1);\n  return before.concat(block, meal.replace(/\\n$/, '').split('\\n'), after).join('\\n');\n}\n\nlet old = '';\nlet sha;\nfor (const f of $input.all()) {\n  if (f.json && f.json.content) {\n    old = Buffer.from(f.json.content, 'base64').toString('utf-8');\n    sha = f.json.sha;\n    break;\n  }\n}\n\nconst logged = [];\nfor (const src of actions) {\n  const category = src.category;\n  const _nowTime = String(_now.getHours()).padStart(2, '0') + ':' + String(_now.getMinutes()).padStart(2, '0');\n  const mealTime = src.time || _nowTime;\n  const itemsArr = Array.isArray(src.items) ? src.items : [src.items];\n  const calsArr = Array.isArray(src.calories) ? src.calories : [src.calories];\n  const protArr = Array.isArray(src.protein) ? src.protein : [src.protein];\n  const portions = itemsArr.map(() => '1 serving');\n  const image = src.image ? String(src.image) : '';\n  const totalCalories = calsArr.reduce((a, b) => a + (parseInt(b) || 0), 0);\n  const totalProtein = protArr.reduce((a, b) => a + (parseInt(b) || 0), 0);\n  const meal = '  - category: ' + category + '\\n' +\n    '    time: \"' + mealTime + '\"\\n' +\n    '    items: [' + itemsArr.map(x => JSON.stringify(String(x))).join(', ') + ']\\n' +\n    '    portion: [' + portions.map(x => JSON.stringify(x)).join(', ') + ']\\n' +\n    '    calories: [' + calsArr.join(', ') + ']\\n' +\n    '    protein: [' + protArr.join(', ') + ']\\n' +\n    (image ? '    image: ' + JSON.stringify(image) + '\\n' : '');\n  old = appendMeal(old, meal);\n  logged.push({ chatId: src.chatId, category, time: mealTime, items: itemsArr,\n                totalCalories, totalProtein,\n                text: '\u2705 Logged ' + category + ' at ' + mealTime + ': ' + itemsArr.join(', ') +\n                      ' \u2014 ' + totalCalories + ' kcal, ' + totalProtein + ' g protein' });\n}\n\nreturn { json: { newContent: old, sha: sha, hasFile: !!sha,\n                 chatId: actions.length ? actions[0].chatId : '',\n                 commitMessage: 'Log ' + actions.map(a => a.category).join(', ') + ' via n8n',\n                 logged } };\n"
+        "jsCode": "\nconst _now = new Date();\nconst today = _now.getFullYear() + '-' + String(_now.getMonth() + 1).padStart(2, '0') + '-' + String(_now.getDate()).padStart(2, '0');\n// All meals from this poll go into one commit: separate writes would each be based\n// on the same fetched file and the last one would silently drop the earlier meals.\nconst actions = $('Interpret Message').all().map(i => i.json).filter(a => a && a.action === 'log');\n\nfunction appendMeal(old, meal) {\n  const lines = old.split('\\n');\n  const idx = lines.findIndex(l => /^meals:\\s*(\\[\\s*\\])?\\s*$/.test(l));\n  if (!old.trim()) {\n    return '# Daily Log for ' + today + '\\ndate: ' + today + '\\nmeals:\\n' + meal;\n  }\n  if (idx === -1) return old.replace(/\\s*$/, '') + '\\nmeals:\\n' + meal;\n  lines[idx] = 'meals:';\n  let end = idx;\n  for (let i = idx + 1; i < lines.length; i++) {\n    if (/^\\s+\\S/.test(lines[i])) end = i;\n    else if (lines[i].trim() !== '') break;\n  }\n  const before = lines.slice(0, idx + 1);\n  const block = lines.slice(idx + 1, end + 1);\n  const after = lines.slice(end + 1);\n  return before.concat(block, meal.replace(/\\n$/, '').split('\\n'), after).join('\\n');\n}\n\nlet old = '';\nlet sha;\nfor (const f of $input.all()) {\n  if (f.json && f.json.content) {\n    old = Buffer.from(f.json.content, 'base64').toString('utf-8');\n    sha = f.json.sha;\n    break;\n  }\n}\n\nconst logged = [];\nfor (const src of actions) {\n  const category = src.category;\n  const _nowTime = String(_now.getHours()).padStart(2, '0') + ':' + String(_now.getMinutes()).padStart(2, '0');\n  const mealTime = src.time || _nowTime;\n  const itemsArr = Array.isArray(src.items) ? src.items : [src.items];\n  const calsArr = Array.isArray(src.calories) ? src.calories : [src.calories];\n  const protArr = Array.isArray(src.protein) ? src.protein : [src.protein];\n  const portions = itemsArr.map(() => '1 serving');\n  const image = src.image ? String(src.image) : '';\n  const totalCalories = calsArr.reduce((a, b) => a + (parseInt(b) || 0), 0);\n  const totalProtein = protArr.reduce((a, b) => a + (parseInt(b) || 0), 0);\n  const meal = '  - category: ' + category + '\\n' +\n    '    time: \"' + mealTime + '\"\\n' +\n    '    items: [' + itemsArr.map(x => JSON.stringify(String(x))).join(', ') + ']\\n' +\n    '    portion: [' + portions.map(x => JSON.stringify(x)).join(', ') + ']\\n' +\n    '    calories: [' + calsArr.join(', ') + ']\\n' +\n    '    protein: [' + protArr.join(', ') + ']\\n' +\n    (image ? '    image: ' + JSON.stringify(image) + '\\n' : '');\n  old = appendMeal(old, meal);\n  logged.push({ chatId: src.chatId, category, time: mealTime, items: itemsArr,\n                totalCalories, totalProtein,\n                text: '✅ Logged ' + category + ' at ' + mealTime + ': ' + itemsArr.join(', ') +\n                      ' — ' + totalCalories + ' kcal, ' + totalProtein + ' g protein' });\n}\n\nreturn { json: { newContent: old, sha: sha, hasFile: !!sha,\n                 chatId: actions.length ? actions[0].chatId : '',\n                 commitMessage: 'Log ' + actions.map(a => a.category).join(', ') + ' via n8n',\n                 logged } };\n"
       },
       "id": "merge_yaml",
       "name": "Merge YAML",
@@ -1311,12 +1228,11 @@
     },
     {
       "parameters": {
-        "repository": "fittrack",
-        "owner": "HarishMunagapati",
+        "repository": "={{ $('Config').first().json.GITHUB_REPO }}",
+        "owner": "={{ $('Config').first().json.GITHUB_OWNER }}",
         "filePath": "logs/{{ $now.format('YYYY-MM-DD') }}.yaml",
         "fileContent": "={{ $('Merge YAML').first().json.newContent }}",
         "sha": "={{ $('Merge YAML').first().json.sha }}",
-        "token": "your_github_pat_here",
         "resource": "file",
         "operation": "edit",
         "commitMessage": "={{ $('Merge YAML').first().json.commitMessage }}"
@@ -1331,7 +1247,8 @@
       ],
       "credentials": {
         "githubApi": {
-          "id": "github-cred-id"
+          "id": "lxAoo9g165uaVDqN",
+          "name": "n8n-fittrack-sync-git"
         }
       },
       "onError": "continueErrorOutput",
@@ -1341,11 +1258,10 @@
     },
     {
       "parameters": {
-        "repository": "fittrack",
-        "owner": "HarishMunagapati",
+        "repository": "={{ $('Config').first().json.GITHUB_REPO }}",
+        "owner": "={{ $('Config').first().json.GITHUB_OWNER }}",
         "filePath": "logs/{{ $now.format('YYYY-MM-DD') }}.yaml",
         "fileContent": "={{ $('Merge YAML').first().json.newContent }}",
-        "token": "your_github_pat_here",
         "resource": "file",
         "operation": "create",
         "commitMessage": "={{ $('Merge YAML').first().json.commitMessage }}"
@@ -1360,7 +1276,8 @@
       ],
       "credentials": {
         "githubApi": {
-          "id": "github-cred-id"
+          "id": "lxAoo9g165uaVDqN",
+          "name": "n8n-fittrack-sync-git"
         }
       },
       "onError": "continueErrorOutput",
@@ -1397,14 +1314,15 @@
       ],
       "credentials": {
         "telegramApi": {
-          "id": "telegram-api-credential"
+          "id": "telegram-api-credential",
+          "name": "site-hfitness-telegram"
         }
       }
     },
     {
       "parameters": {
         "chatId": "={{ $('Merge YAML').first().json.chatId }}",
-        "text": "\u274c Could not save your meal to GitHub. Please try again."
+        "text": "❌ Could not save your meal to GitHub. Please try again."
       },
       "id": "log_failed",
       "name": "Log Failed",
@@ -1416,28 +1334,378 @@
       ],
       "credentials": {
         "telegramApi": {
-          "id": "telegram-api-credential"
+          "id": "telegram-api-credential",
+          "name": "site-hfitness-telegram"
         }
       }
     },
     {
       "parameters": {
-        "rule": {
-          "interval": [
+        "assignments": {
+          "assignments": [
             {
-              "field": "cronExpression",
-              "expression": "={{ 60 % 10 === 0 ? '*/' + 10 + ' * * * * *' : 'invalid POLL_SECONDS: must divide 60' }}"
+              "id": "route_breakfast",
+              "name": "route",
+              "value": "breakfast",
+              "type": "string"
             }
           ]
-        }
+        },
+        "includeOtherFields": true,
+        "options": {}
       },
-      "id": "poll_schedule_trigger",
-      "name": "Poll Telegram Schedule",
-      "type": "n8n-nodes-base.scheduleTrigger",
-      "typeVersion": 1.2,
+      "id": "fittrack_context_breakfast",
+      "name": "Trigger Context - Breakfast",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
       "position": [
-        100,
-        800
+        -300,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "route_lunch",
+              "name": "route",
+              "value": "lunch",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "fittrack_context_lunch",
+      "name": "Trigger Context - Lunch",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -300,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "route_dinner",
+              "name": "route",
+              "value": "dinner",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "fittrack_context_dinner",
+      "name": "Trigger Context - Dinner",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -300,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "route_water",
+              "name": "route",
+              "value": "water",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "fittrack_context_water",
+      "name": "Trigger Context - Water",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -300,
+        1200
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "route_cleanup",
+              "name": "route",
+              "value": "cleanup",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "fittrack_context_cleanup",
+      "name": "Trigger Context - Cleanup",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -300,
+        1600
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "9ad8e428-fdf4-4096-8060-71e05c365df6",
+              "name": "GITHUB_OWNER",
+              "value": "YOUR_GITHUB_USERNAME_OR_ORG",
+              "type": "string"
+            },
+            {
+              "id": "56de2623-d879-47b3-aba5-2f74641284bf",
+              "name": "GITHUB_REPO",
+              "value": "YOUR_GITHUB_REPOSITORY",
+              "type": "string"
+            },
+            {
+              "id": "3b4c0006-300f-4864-930a-32a90731732a",
+              "name": "TELEGRAM_CHAT_ID",
+              "value": "YOUR_TELEGRAM_CHAT_ID",
+              "type": "string"
+            },
+            {
+              "id": "e9673ec6-bc47-4eab-850a-4ec66907bae8",
+              "name": "FREELLMAPI_URL",
+              "value": "http://YOUR_FREELLMAPI_HOST:8788/YOUR_API_ENDPOINT",
+              "type": "string"
+            },
+            {
+              "id": "075a73bc-aaec-4295-9538-2b1f1ce2d45c",
+              "name": "LLM_MODEL",
+              "value": "gpt-4o",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "fittrack_central_config",
+      "name": "Config",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        0,
+        700
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.route }}",
+                    "rightValue": "breakfast",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "breakfast"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.route }}",
+                    "rightValue": "lunch",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "lunch"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.route }}",
+                    "rightValue": "dinner",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "dinner"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.route }}",
+                    "rightValue": "water",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "water"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.route }}",
+                    "rightValue": "cleanup",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "cleanup"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.route }}",
+                    "rightValue": "telegram_update",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "telegram_update"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "fittrack_route_trigger",
+      "name": "Route Trigger",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        220,
+        700
+      ]
+    },
+    {
+      "parameters": {
+        "updates": [
+          "message"
+        ],
+        "additionalFields": {}
+      },
+      "id": "fittrack_telegram_trigger",
+      "name": "Telegram Trigger",
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        -520,
+        700
+      ],
+      "credentials": {
+        "telegramApi": {
+          "id": "telegram-api-credential",
+          "name": "site-hfitness-telegram"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "route_telegram_update",
+              "name": "route",
+              "value": "telegram_update",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "fittrack_context_telegram_update",
+      "name": "Trigger Context - Telegram Update",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -300,
+        700
       ]
     }
   ],
@@ -1446,7 +1714,7 @@
       "main": [
         [
           {
-            "node": "Fetch Breakfast YAML",
+            "node": "Trigger Context - Breakfast",
             "type": "main",
             "index": 0
           }
@@ -1491,7 +1759,7 @@
       "main": [
         [
           {
-            "node": "Fetch Lunch YAML",
+            "node": "Trigger Context - Lunch",
             "type": "main",
             "index": 0
           }
@@ -1536,7 +1804,7 @@
       "main": [
         [
           {
-            "node": "Fetch Dinner YAML",
+            "node": "Trigger Context - Dinner",
             "type": "main",
             "index": 0
           }
@@ -1581,18 +1849,7 @@
       "main": [
         [
           {
-            "node": "Water Reminder Message",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Set Bot Commands": {
-      "main": [
-        [
-          {
-            "node": "Set Telegram Commands",
+            "node": "Trigger Context - Water",
             "type": "main",
             "index": 0
           }
@@ -1603,7 +1860,7 @@
       "main": [
         [
           {
-            "node": "Find Expired Photos",
+            "node": "Trigger Context - Cleanup",
             "type": "main",
             "index": 0
           }
@@ -1615,50 +1872,6 @@
         [
           {
             "node": "Delete Expired Photo",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Poll Telegram Schedule": {
-      "main": [
-        [
-          {
-            "node": "Load Offset",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Load Offset": {
-      "main": [
-        [
-          {
-            "node": "Get Telegram Updates",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Get Telegram Updates": {
-      "main": [
-        [
-          {
-            "node": "Parse Updates & Advance Offset",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Parse Updates & Advance Offset": {
-      "main": [
-        [
-          {
-            "node": "Authorized User?",
             "type": "main",
             "index": 0
           }
@@ -1938,17 +2151,6 @@
       "main": [
         [
           {
-            "node": "Download Photo",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Download Photo": {
-      "main": [
-        [
-          {
             "node": "Prepare Image",
             "type": "main",
             "index": 0
@@ -2081,6 +2283,140 @@
         [
           {
             "node": "Log Confirmation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Trigger Context - Breakfast": {
+      "main": [
+        [
+          {
+            "node": "Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Trigger Context - Lunch": {
+      "main": [
+        [
+          {
+            "node": "Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Trigger Context - Dinner": {
+      "main": [
+        [
+          {
+            "node": "Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Trigger Context - Water": {
+      "main": [
+        [
+          {
+            "node": "Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Trigger Context - Cleanup": {
+      "main": [
+        [
+          {
+            "node": "Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Config": {
+      "main": [
+        [
+          {
+            "node": "Route Trigger",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route Trigger": {
+      "main": [
+        [
+          {
+            "node": "Fetch Breakfast YAML",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Fetch Lunch YAML",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Fetch Dinner YAML",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Water Reminder Message",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Find Expired Photos",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Authorized User?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Telegram Trigger": {
+      "main": [
+        [
+          {
+            "node": "Trigger Context - Telegram Update",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Trigger Context - Telegram Update": {
+      "main": [
+        [
+          {
+            "node": "Config",
             "type": "main",
             "index": 0
           }

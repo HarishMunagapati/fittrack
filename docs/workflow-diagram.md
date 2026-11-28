@@ -3,11 +3,11 @@
 Generated from [`n8n/workflows/fittrack.json`](../n8n/workflows/fittrack.json) by
 `python3 n8n/workflows/diagram.py`. Re-run that command after changing the workflow.
 
-**68 nodes** · 7 triggers · 14 branches ·
-14 Code nodes · 12 GitHub nodes · 15 Telegram nodes ·
-6 HTTP nodes.
+**70 nodes** · 5 triggers · 14 branches ·
+12 Code nodes · 12 GitHub nodes · 16 Telegram nodes ·
+2 HTTP nodes.
 
-Triggers: `Cron Breakfast`, `Cron Lunch`, `Cron Dinner`, `Water Reminder`, `Set Bot Commands`, `Cleanup Expired Photos`, `Poll Telegram Schedule`.
+Triggers: `Cron Breakfast`, `Cron Lunch`, `Cron Dinner`, `Water Reminder`, `Cleanup Expired Photos`.
 
 ## High level
 
@@ -64,121 +64,131 @@ flowchart TD
   n14["Prompt Dinner"]:::tg
   n15["Water Reminder"]:::trigger
   n16["Water Reminder Message"]:::tg
-  n17["Set Bot Commands"]:::trigger
-  n18["Set Telegram Commands"]:::http
-  n19["Cleanup Expired Photos"]:::trigger
-  n20["Find Expired Photos"]:::code
-  n21["Delete Expired Photo"]:::gh
-  n22["Load Offset"]:::code
-  n23["Get Telegram Updates"]:::http
-  n24["Parse Updates & Advance Offset"]:::code
-  n25["Authorized User?"]:::cond
-  n26["Send Unauthorized Reply"]:::tg
-  n27["Interpret Message"]:::code
-  n28["Is Log Action?"]:::cond
-  n29["Is Today Action?"]:::cond
-  n30["Is Undo Action?"]:::cond
-  n31["Is Cleanup Action?"]:::cond
-  n32["Delete Cleanup Photo"]:::gh
-  n33["Is Vision Action?"]:::cond
-  n34["Is Ask Action?"]:::cond
-  n35["Is Menu Action?"]:::cond
-  n36["Ask For Meal"]:::tg
-  n37["Send Menu"]:::tg
-  n38["Help Message"]:::tg
-  n39["Get Telegram File"]:::http
-  n40["Download Photo"]:::http
-  n41["Prepare Image"]:::code
-  n42["Vision Analysis"]:::http
-  n43["Store Image"]:::http
-  n44["Parse Vision"]:::code
-  n45["Confirm Vision"]:::tg
-  n46["Fetch Today Summary"]:::gh
-  n47["Summarize Today"]:::code
-  n48["Today Summary Message"]:::tg
-  n49["Fetch Today Undo"]:::gh
-  n50["Remove Last Meal"]:::code
-  n51["Fan Out Removed"]:::code
-  n52["Has Meal to Undo?"]:::cond
-  n53["Update After Undo"]:::gh
-  n54["Has Photo to Delete?"]:::cond
-  n55["Delete Photo"]:::gh
-  n56["Undo Confirmation"]:::tg
-  n57["Undo Failed"]:::tg
-  n58["Nothing to Undo"]:::tg
-  n59["Fetch Log for Update"]:::gh
-  n60["Merge YAML"]:::code
-  n61["Has Existing File?"]:::cond
-  n62["Update GitHub File"]:::gh
-  n63["Create GitHub File"]:::gh
-  n64["Fan Out Logged"]:::code
-  n65["Log Confirmation"]:::tg
-  n66["Log Failed"]:::tg
-  n67["Poll Telegram Schedule"]:::trigger
-  n0 --> n1
+  n17["Cleanup Expired Photos"]:::trigger
+  n18["Find Expired Photos"]:::code
+  n19["Delete Expired Photo"]:::gh
+  n20["Authorized User?"]:::cond
+  n21["Send Unauthorized Reply"]:::tg
+  n22["Interpret Message"]:::code
+  n23["Is Log Action?"]:::cond
+  n24["Is Today Action?"]:::cond
+  n25["Is Undo Action?"]:::cond
+  n26["Is Cleanup Action?"]:::cond
+  n27["Delete Cleanup Photo"]:::gh
+  n28["Is Vision Action?"]:::cond
+  n29["Is Ask Action?"]:::cond
+  n30["Is Menu Action?"]:::cond
+  n31["Ask For Meal"]:::tg
+  n32["Send Menu"]:::tg
+  n33["Help Message"]:::tg
+  n34["Get Telegram File"]:::tg
+  n35["Prepare Image"]:::code
+  n36["Vision Analysis"]:::http
+  n37["Store Image"]:::http
+  n38["Parse Vision"]:::code
+  n39["Confirm Vision"]:::tg
+  n40["Fetch Today Summary"]:::gh
+  n41["Summarize Today"]:::code
+  n42["Today Summary Message"]:::tg
+  n43["Fetch Today Undo"]:::gh
+  n44["Remove Last Meal"]:::code
+  n45["Fan Out Removed"]:::code
+  n46["Has Meal to Undo?"]:::cond
+  n47["Update After Undo"]:::gh
+  n48["Has Photo to Delete?"]:::cond
+  n49["Delete Photo"]:::gh
+  n50["Undo Confirmation"]:::tg
+  n51["Undo Failed"]:::tg
+  n52["Nothing to Undo"]:::tg
+  n53["Fetch Log for Update"]:::gh
+  n54["Merge YAML"]:::code
+  n55["Has Existing File?"]:::cond
+  n56["Update GitHub File"]:::gh
+  n57["Create GitHub File"]:::gh
+  n58["Fan Out Logged"]:::code
+  n59["Log Confirmation"]:::tg
+  n60["Log Failed"]:::tg
+  n61["Trigger Context - Breakfast"]:::node
+  n62["Trigger Context - Lunch"]:::node
+  n63["Trigger Context - Dinner"]:::node
+  n64["Trigger Context - Water"]:::node
+  n65["Trigger Context - Cleanup"]:::node
+  n66["Config"]:::node
+  n67["Route Trigger"]:::node
+  n68["Telegram Trigger"]:::node
+  n69["Trigger Context - Telegram Update"]:::node
+  n0 --> n61
   n1 --> n2
   n2 --> n3
   n3 -->|not logged| n4
-  n5 --> n6
+  n5 --> n62
   n6 --> n7
   n7 --> n8
   n8 -->|not logged| n9
-  n10 --> n11
+  n10 --> n63
   n11 --> n12
   n12 --> n13
   n13 -->|not logged| n14
-  n15 --> n16
-  n17 --> n18
-  n19 --> n20
-  n20 --> n21
-  n67 --> n22
+  n15 --> n64
+  n17 --> n65
+  n18 --> n19
+  n20 -->|authorized| n22
+  n20 -->|not authorized| n21
   n22 --> n23
-  n23 --> n24
-  n24 --> n25
-  n25 -->|authorized| n27
-  n25 -->|not authorized| n26
-  n27 --> n28
-  n28 -->|log| n59
+  n23 -->|log| n53
+  n23 -->|other| n24
+  n24 -->|today| n40
+  n24 -->|other| n25
+  n25 -->|undo| n43
+  n25 -->|other| n26
+  n26 -->|cleanup| n27
+  n26 -->|other| n28
+  n28 -->|vision| n34
   n28 -->|other| n29
-  n29 -->|today| n46
+  n29 -->|ask| n31
   n29 -->|other| n30
-  n30 -->|undo| n49
-  n30 -->|other| n31
-  n31 -->|cleanup| n32
-  n31 -->|other| n33
-  n33 -->|vision| n39
-  n33 -->|other| n34
-  n34 -->|ask| n36
-  n34 -->|other| n35
-  n35 -->|menu| n37
-  n35 -->|help| n38
-  n46 --> n47
-  n47 --> n48
-  n49 --> n50
-  n50 --> n52
-  n52 -->|yes| n53
-  n52 -->|no| n58
-  n53 -->|ok| n51
-  n53 -->|error| n57
-  n51 --> n54
-  n54 -->|photo| n56
-  n54 -->|photo| n55
-  n54 -->|no photo| n56
-  n39 --> n40
+  n30 -->|menu| n32
+  n30 -->|help| n33
   n40 --> n41
   n41 --> n42
-  n42 --> n43
   n43 --> n44
-  n44 --> n45
-  n59 --> n60
-  n60 --> n61
-  n61 -->|yes| n62
-  n61 -->|no| n63
-  n62 -->|ok| n64
-  n62 -->|error| n66
-  n63 -->|ok| n64
-  n63 -->|error| n62
-  n64 --> n65
+  n44 --> n46
+  n46 -->|yes| n47
+  n46 -->|no| n52
+  n47 -->|ok| n45
+  n47 -->|error| n51
+  n45 --> n48
+  n48 -->|photo| n50
+  n48 -->|photo| n49
+  n48 -->|no photo| n50
+  n34 --> n35
+  n35 --> n36
+  n36 --> n37
+  n37 --> n38
+  n38 --> n39
+  n53 --> n54
+  n54 --> n55
+  n55 -->|yes| n56
+  n55 -->|no| n57
+  n56 -->|ok| n58
+  n56 -->|error| n60
+  n57 -->|ok| n58
+  n57 -->|error| n56
+  n58 --> n59
+  n61 --> n66
+  n62 --> n66
+  n63 --> n66
+  n64 --> n66
+  n65 --> n66
+  n66 --> n67
+  n67 --> n1
+  n67 --> n6
+  n67 --> n11
+  n67 --> n16
+  n67 --> n18
+  n67 --> n20
+  n68 --> n69
+  n69 --> n66
   classDef trigger fill:#1f6feb,stroke:#0b3d91,color:#fff
   classDef cond fill:#8250df,stroke:#4c2889,color:#fff
   classDef code fill:#bf8700,stroke:#7a5600,color:#fff

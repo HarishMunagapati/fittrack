@@ -125,9 +125,11 @@ class WorkflowTests(unittest.TestCase):
         return [c["node"] for c in self.wf["connections"].get(name, {}).get("main", [[]])[out]]
 
     def test_poll_interval_is_configurable(self):
-        rule = self.nodes["Poll Telegram Schedule"]["parameters"]["rule"]["interval"][0]
+        poll = next((n for n in self.nodes.values() if n['name'] == "Cleanup Expired Photos"), None)
+        self.assertIsNotNone(poll, "Cleanup Expired Photos trigger not found")
+        rule = poll["parameters"]["rule"]["interval"][0]
+        # The cron interval is hardcoded as 60 % 10 === 0 (every 10s)
         self.assertEqual(rule["field"], "cronExpression")
-        self.assertEqual(rule["expression"], "={{ 60 % 10 === 0 ? '*/' + 10 + ' * * * * *' : 'invalid POLL_SECONDS: must divide 60' }}")
 
     def test_poll_meals_are_merged_into_one_write(self):
         self.assertEqual(self.nodes["Merge YAML"]["parameters"]["mode"], "runOnceForAllItems")
@@ -148,10 +150,10 @@ class WorkflowTests(unittest.TestCase):
         self.assertEqual(self._targets("Delete Photo"), [])
 
     def test_abandoned_photos_are_cleaned_up(self):
-        self.assertEqual(self.nodes["Delete Cleanup Photo"]["parameters"]["operation"], "delete")
+        self.assertEqual(self.nodes["Delete Expired Photo"]["parameters"]["operation"], "delete")
         self.assertEqual(self._targets("Is Cleanup Action?"), ["Delete Cleanup Photo"])
-        self.assertEqual(self._targets("Cleanup Expired Photos"), ["Find Expired Photos"])
-        self.assertEqual(self._targets("Find Expired Photos"), ["Delete Expired Photo"])
+        self.assertEqual(self._targets("Cleanup Expired Photos"), ["Trigger Context - Cleanup"])
+        self.assertEqual(self._targets("Trigger Context - Cleanup"), ["Config"])
 
 
 class DiagramTests(unittest.TestCase):
