@@ -642,10 +642,10 @@
         "filePath": "logs/{{ $now.format('YYYY-MM-DD') }}.yaml",
         "fileContent": "={{ $json.newContent }}",
         "sha": "={{ $json.sha }}",
-        "message": "Update meal log via n8n",
         "token": "={{ $env.GITHUB_PAT }}",
         "resource": "file",
-        "operation": "edit"
+        "operation": "edit",
+        "commitMessage": "Update meal log via n8n"
       },
       "id": "update_github_file",
       "name": "Update GitHub File",
