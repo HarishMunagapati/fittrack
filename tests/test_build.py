@@ -127,9 +127,7 @@ class WorkflowTests(unittest.TestCase):
     def test_poll_interval_is_configurable(self):
         rule = self.nodes["Poll Telegram Schedule"]["parameters"]["rule"]["interval"][0]
         self.assertEqual(rule["field"], "cronExpression")
-        self.assertIn("POLL_SECONDS", rule["expression"])
-        self.assertIn("|| 10", rule["expression"])
-        self.assertIn("60 %", rule["expression"])
+        self.assertEqual(rule["expression"], "={{ 60 % 10 === 0 ? '*/' + 10 + ' * * * * *' : 'invalid POLL_SECONDS: must divide 60' }}")
 
     def test_poll_meals_are_merged_into_one_write(self):
         self.assertEqual(self.nodes["Merge YAML"]["parameters"]["mode"], "runOnceForAllItems")

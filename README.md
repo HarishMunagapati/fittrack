@@ -67,7 +67,7 @@ docker run ... n8n
 - Send a photo any time: the category is inferred from the clock (Breakfast before 11:00, Lunch before 15:00, Dinner before 21:00, else Snack). Correct it at the confirmation with `No | Category | Name | Cals | Prot`.
 - `/today` returns today's meal count, calories, and protein. `/undo` removes the last meal from today's log (one per `/undo`, including several in one poll) and deletes its photo.
 - Water reminders fire at 11:00, 15:00, and 20:00 in the workflow timezone.
-- n8n **Variables** set in the n8n UI (Settings → Variables; not docker env): `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, `GITHUB_OWNER`, `GITHUB_REPO`, `GITHUB_PAT`, `FREELLMAPI_URL`, `LLM_MODEL`, `POLL_SECONDS` (optional, a divisor of 60, default 10). The workflow reads them as `$vars.<NAME>`.
+- Workflow config is hardcoded directly in the n8n workflow JSON (no env vars, no n8n Variables, no docker env): `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, `GITHUB_OWNER`, `GITHUB_REPO`, `GITHUB_PAT`, `FREELLMAPI_URL`, `LLM_MODEL`, `POLL_SECONDS` (default 10, a divisor of 60; cron guard `60 % N === 0`).
 - Credentials: bind a Telegram API credential to the Telegram nodes and a GitHub API credential to the GitHub nodes.
 - Set the n8n instance/workflow timezone (`GENERIC_TIMEZONE` or workflow settings) to your local zone. `$now` decides both the log date and the meal time.
 - Run one production execution at a time (`N8N_CONCURRENCY_PRODUCTION_LIMIT=1`; in queue mode, one worker or the limit on every worker) so the poll and the hourly photo sweep never overlap. Overlapping polls can process the same Telegram update, and the later write can overwrite the earlier meal.

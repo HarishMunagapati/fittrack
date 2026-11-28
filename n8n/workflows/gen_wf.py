@@ -38,8 +38,8 @@ for cat, cron, text, y in meals:
              {"rule": {"interval": [{"field": "cronExpression", "expression": cron}]}},
              [100, y])
     fetch = N(f"github_fetch_{cat.lower()}", f"Fetch {cat} YAML", "n8n-nodes-base.github", 1,
-              {"repository": "={{ $vars.GITHUB_REPO }}", "owner": "={{ $vars.GITHUB_OWNER }}",
-               "filePath": "logs/{{ $now.format('YYYY-MM-DD') }}.yaml", "token": "={{ $vars.GITHUB_PAT }}",
+              {"repository": "fittrack", "owner": "HarishMunagapati",
+               "filePath": "logs/{{ $now.format('YYYY-MM-DD') }}.yaml", "token": "your_github_pat_here",
                "resource": "file", "operation": "get", "options": {}},
               [300, y], on_error="continueRegularOutput")
     check_js = ("const c = ($json && $json.content ? Buffer.from($json.content, 'base64').toString() : '').replace(/\"/g, '');\n"
@@ -51,7 +51,7 @@ for cat, cron, text, y in meals:
             {"conditions": {"boolean": [{"value1": "={{ $json.found }}", "value2": True}]}},
             [700, y])
     prompt = N(f"prompt_{cat.lower()}", f"Prompt {cat}", "n8n-nodes-base.telegram", 1.1,
-               {"chatId": "={{ $vars.TELEGRAM_CHAT_ID }}", "text": text,
+               {"chatId": "your_chat_id_here", "text": text,
                 "additionalFields": {"parse_mode": "Markdown"},
                 "replyMarkup": "keyboard",
                 "keyboard": {"keyboard": [[{"text": f"Log {cat}"}]], "resize_keyboard": True}},
@@ -67,7 +67,7 @@ water = N("water_reminder_trigger", "Water Reminder", "n8n-nodes-base.scheduleTr
               {"field": "cronExpression", "expression": "0 20 * * *"}]}},
           [100, 1400])
 water_msg = N("water_reminder_message", "Water Reminder Message", "n8n-nodes-base.telegram", 1.1,
-              {"chatId": "={{ $vars.TELEGRAM_CHAT_ID }}",
+              {"chatId": "your_chat_id_here",
                "text": "💧 *Water check* — drink a glass and log it on the dashboard.",
                "additionalFields": {"parse_mode": "Markdown"}},
               [300, 1400], cred=TG)
@@ -77,7 +77,7 @@ C1(water, water_msg)
 setup = N("set_commands_trigger", "Set Bot Commands", "n8n-nodes-base.manualTrigger", 1, {}, [100, 1600])
 setcmd = N("set_telegram_commands", "Set Telegram Commands", "n8n-nodes-base.httpRequest", 4.1,
            {"method": "POST",
-            "url": "=https://api.telegram.org/bot{{ $vars.TELEGRAM_BOT_TOKEN }}/setMyCommands",
+            "url": "=https://api.telegram.org/botyour_bot_token_here/setMyCommands",
             "sendBody": True, "specifyBody": "json",
             "jsonBody": "={{ JSON.stringify({ commands: [{ command: 'menu', description: 'Log a meal' }, { command: 'today', description: 'Today totals' }, { command: 'undo', description: 'Remove the last meal' }, { command: 'help', description: 'Show help' }] }) }}",
             "options": {}},
@@ -105,9 +105,9 @@ for (const chatId of Object.keys(sd.pending)) {
 return out;
 """}, [300, 1800])
 delete_expired = N("delete_expired_photo", "Delete Expired Photo", "n8n-nodes-base.github", 1,
-                   {"repository": "={{ $vars.GITHUB_REPO }}", "owner": "={{ $vars.GITHUB_OWNER }}",
+                   {"repository": "fittrack", "owner": "HarishMunagapati",
                     "filePath": "={{ $json.image }}",
-                    "token": "={{ $vars.GITHUB_PAT }}",
+                    "token": "your_github_pat_here",
                     "resource": "file", "operation": "delete",
                     "commitMessage": "=Remove abandoned meal photo via n8n"},
                    [500, 1800], cred=GH, on_error="continueRegularOutput")
@@ -120,7 +120,7 @@ load = N("load_offset", "Load Offset", "n8n-nodes-base.code", 2,
          [100, 800])
 get = N("telegram_get_updates", "Get Telegram Updates", "n8n-nodes-base.httpRequest", 4.1,
         {"method": "GET",
-         "url": "=https://api.telegram.org/bot{{ $vars.TELEGRAM_BOT_TOKEN }}/getUpdates",
+         "url": "=https://api.telegram.org/botyour_bot_token_here/getUpdates",
          "sendQuery": True,
          "queryParameters": {"parameters": [{"name": "offset", "value": "={{ $json.offset }}"}]},
          "options": {"response": {"response": {"neverError": True}}}},
@@ -139,7 +139,7 @@ return out;
 """}, [500, 800])
 auth = N("check_authorized_user", "Authorized User?", "n8n-nodes-base.if", 1,
          {"conditions": {"string": [{"value1": "={{ String($json.message.chat.id) }}",
-                                     "value2": "={{ String($vars.TELEGRAM_CHAT_ID) }}"}]}},
+                                     "value2": "your_chat_id_here"}]}},
          [700, 800])
 unauth = N("send_unauthorized_reply", "Send Unauthorized Reply", "n8n-nodes-base.telegram", 1.1,
            {"chatId": "={{ $json.message.chat.id }}",
@@ -293,9 +293,9 @@ is_cleanup = N("is_cleanup_action", "Is Cleanup Action?", "n8n-nodes-base.if", 1
                {"conditions": {"string": [{"value1": "={{ $json.action }}", "value2": "cleanup"}]}},
                [1700, 700])
 delete_cleanup = N("delete_cleanup_photo", "Delete Cleanup Photo", "n8n-nodes-base.github", 1,
-                   {"repository": "={{ $vars.GITHUB_REPO }}", "owner": "={{ $vars.GITHUB_OWNER }}",
+                   {"repository": "fittrack", "owner": "HarishMunagapati",
                     "filePath": "={{ $json.image }}",
-                    "token": "={{ $vars.GITHUB_PAT }}",
+                    "token": "your_github_pat_here",
                     "resource": "file", "operation": "delete",
                     "commitMessage": "=Remove abandoned meal photo via n8n"},
                    [1900, 700], cred=GH, on_error="continueRegularOutput")
@@ -325,14 +325,14 @@ helpn = N("help_message", "Help Message", "n8n-nodes-base.telegram", 1.1,
 
 getfile = N("get_telegram_file", "Get Telegram File", "n8n-nodes-base.httpRequest", 4.1,
             {"method": "GET",
-             "url": "=https://api.telegram.org/bot{{ $vars.TELEGRAM_BOT_TOKEN }}/getFile",
+             "url": "=https://api.telegram.org/botyour_bot_token_here/getFile",
              "sendQuery": True,
              "queryParameters": {"parameters": [{"name": "file_id", "value": "={{ $json.fileId }}"}]},
              "options": {"response": {"response": {"neverError": True}}}},
             [1900, 800])
 download = N("download_photo", "Download Photo", "n8n-nodes-base.httpRequest", 4.1,
              {"method": "GET",
-              "url": "=https://api.telegram.org/file/bot{{ $vars.TELEGRAM_BOT_TOKEN }}/{{ $json.result.file_path }}",
+              "url": "=https://api.telegram.org/file/botyour_bot_token_here/{{ $json.result.file_path }}",
               "options": {"response": {"response": {"responseFormat": "file", "outputPropertyName": "data"}}}},
              [2100, 800])
 
@@ -352,10 +352,10 @@ return { json: { imageBase64: bin.data, imagePath: path }, binary: item.binary }
 """}, [2300, 800])
 
 vision = N("vision_analysis", "Vision Analysis", "n8n-nodes-base.httpRequest", 4.1,
-           {"method": "POST", "url": "={{ $vars.FREELLMAPI_URL }}",
+           {"method": "POST", "url": "https://your_llm_api_url",
             "sendHeaders": True, "sendBody": True, "contentType": "multipart-form-data",
             "bodyParameters": {"parameters": [
-                {"name": "model", "value": "={{ $vars.LLM_MODEL || 'gpt-4o' }}"},
+                {"name": "model", "value": "gpt-4o"},
                 {"name": "prompt", "value": "=Analyze this {{ $('Interpret Message').item.json.category }} meal photo. Reply with ONLY a JSON object, no markdown: {\"items\":[\"food\"],\"calories\":[100],\"protein\":[10]}. One entry per food item; calories in kcal, protein in grams; arrays must be the same length."}]},
             "sendBinaryData": True, "binaryPropertyName": "data"},
            [2500, 800], cred={"httpHeaderAuth": {"id": "freellmapi-credential"}},
@@ -363,10 +363,10 @@ vision = N("vision_analysis", "Vision Analysis", "n8n-nodes-base.httpRequest", 4
 
 store = N("store_image", "Store Image", "n8n-nodes-base.httpRequest", 4.1,
           {"method": "PUT",
-           "url": "=https://api.github.com/repos/{{ $vars.GITHUB_OWNER }}/{{ $vars.GITHUB_REPO }}/contents/{{ $('Prepare Image').item.json.imagePath }}",
+           "url": "=https://api.github.com/repos/HarishMunagapati/fittrack/contents/{{ $('Prepare Image').item.json.imagePath }}",
            "sendHeaders": True,
            "headerParameters": {"parameters": [
-               {"name": "Authorization", "value": "=Bearer {{ $vars.GITHUB_PAT }}"},
+               {"name": "Authorization", "value": "=Bearer your_github_pat_here"},
                {"name": "Accept", "value": "application/vnd.github+json"},
                {"name": "X-GitHub-Api-Version", "value": "2022-11-28"}]},
            "sendBody": True, "specifyBody": "json",
@@ -420,8 +420,8 @@ confirm = N("confirm_vision", "Confirm Vision", "n8n-nodes-base.telegram", 1.1,
             [3100, 800], cred=TG)
 
 fetch_today = N("fetch_today_summary", "Fetch Today Summary", "n8n-nodes-base.github", 1,
-               {"repository": "={{ $vars.GITHUB_REPO }}", "owner": "={{ $vars.GITHUB_OWNER }}",
-                "filePath": "logs/{{ $now.format('YYYY-MM-DD') }}.yaml", "token": "={{ $vars.GITHUB_PAT }}",
+               {"repository": "fittrack", "owner": "HarishMunagapati",
+                "filePath": "logs/{{ $now.format('YYYY-MM-DD') }}.yaml", "token": "your_github_pat_here",
                 "resource": "file", "operation": "get", "options": {}},
                [1300, 500], cred=GH, on_error="continueRegularOutput")
 summarize = N("summarize_today", "Summarize Today", "n8n-nodes-base.code", 2,
@@ -469,8 +469,8 @@ today_msg = N("today_summary_message", "Today Summary Message", "n8n-nodes-base.
               [1700, 500], cred=TG)
 
 fetch_undo = N("fetch_today_undo", "Fetch Today Undo", "n8n-nodes-base.github", 1,
-               {"repository": "={{ $vars.GITHUB_REPO }}", "owner": "={{ $vars.GITHUB_OWNER }}",
-                "filePath": "logs/{{ $now.format('YYYY-MM-DD') }}.yaml", "token": "={{ $vars.GITHUB_PAT }}",
+               {"repository": "fittrack", "owner": "HarishMunagapati",
+                "filePath": "logs/{{ $now.format('YYYY-MM-DD') }}.yaml", "token": "your_github_pat_here",
                 "resource": "file", "operation": "get", "options": {}},
                [1300, 350], cred=GH, on_error="continueRegularOutput",
                extra={"executeOnce": True})
@@ -537,18 +537,18 @@ return (m.removed || []).map(r => ({ json: r }));
 has_undo = N("has_meal_to_undo", "Has Meal to Undo?", "n8n-nodes-base.if", 1,
              {"conditions": {"boolean": [{"value1": "={{ $json.hasFile }}", "value2": True}]}}, [1700, 350])
 update_undo = N("update_after_undo", "Update After Undo", "n8n-nodes-base.github", 1,
-                {"repository": "={{ $vars.GITHUB_REPO }}", "owner": "={{ $vars.GITHUB_OWNER }}",
+                {"repository": "fittrack", "owner": "HarishMunagapati",
                  "filePath": "logs/{{ $now.format('YYYY-MM-DD') }}.yaml", "fileContent": "={{ $json.newContent }}",
-                 "sha": "={{ $json.sha }}", "token": "={{ $vars.GITHUB_PAT }}",
+                 "sha": "={{ $json.sha }}", "token": "your_github_pat_here",
                  "resource": "file", "operation": "edit", "commitMessage": "=Remove last meal via n8n"},
                 [1900, 300], cred=GH, on_error="continueErrorOutput")
 has_photo = N("has_photo_to_delete", "Has Photo to Delete?", "n8n-nodes-base.if", 1,
               {"conditions": {"boolean": [{"value1": "={{ $json.image !== '' }}", "value2": True}]}},
               [2100, 250])
 del_photo = N("delete_undo_photo", "Delete Photo", "n8n-nodes-base.github", 1,
-              {"repository": "={{ $vars.GITHUB_REPO }}", "owner": "={{ $vars.GITHUB_OWNER }}",
+              {"repository": "fittrack", "owner": "HarishMunagapati",
                "filePath": "={{ $json.image }}",
-               "token": "={{ $vars.GITHUB_PAT }}",
+               "token": "your_github_pat_here",
                "resource": "file", "operation": "delete",
                "commitMessage": "=Remove photo for undone meal via n8n"},
               [2300, 250], cred=GH, on_error="continueRegularOutput")
@@ -565,8 +565,8 @@ undo_none = N("nothing_to_undo", "Nothing to Undo", "n8n-nodes-base.telegram", 1
               [1900, 400], cred=TG)
 
 fetchlog = N("fetch_log_for_update", "Fetch Log for Update", "n8n-nodes-base.github", 1,
-             {"repository": "={{ $vars.GITHUB_REPO }}", "owner": "={{ $vars.GITHUB_OWNER }}",
-              "filePath": "logs/{{ $now.format('YYYY-MM-DD') }}.yaml", "token": "={{ $vars.GITHUB_PAT }}",
+             {"repository": "fittrack", "owner": "HarishMunagapati",
+              "filePath": "logs/{{ $now.format('YYYY-MM-DD') }}.yaml", "token": "your_github_pat_here",
               "resource": "file", "operation": "get", "options": {}},
              [1300, 650], cred=GH, on_error="continueRegularOutput",
              extra={"executeOnce": True})
@@ -642,18 +642,18 @@ has_file = N("has_existing_file", "Has Existing File?", "n8n-nodes-base.if", 1,
              {"conditions": {"boolean": [{"value1": "={{ $json.hasFile }}", "value2": True}]}}, [1700, 650])
 commit = "={{ $('Merge YAML').first().json.commitMessage }}"
 update = N("update_github_file", "Update GitHub File", "n8n-nodes-base.github", 1,
-           {"repository": "={{ $vars.GITHUB_REPO }}", "owner": "={{ $vars.GITHUB_OWNER }}",
+           {"repository": "fittrack", "owner": "HarishMunagapati",
             "filePath": "logs/{{ $now.format('YYYY-MM-DD') }}.yaml",
             "fileContent": "={{ $('Merge YAML').first().json.newContent }}",
-            "sha": "={{ $('Merge YAML').first().json.sha }}", "token": "={{ $vars.GITHUB_PAT }}",
+            "sha": "={{ $('Merge YAML').first().json.sha }}", "token": "your_github_pat_here",
             "resource": "file", "operation": "edit", "commitMessage": commit},
            [1900, 600], cred=GH, on_error="continueErrorOutput",
            extra={"retryOnFail": True, "maxTries": 3, "waitBetweenTries": 2000})
 create = N("create_github_file", "Create GitHub File", "n8n-nodes-base.github", 1,
-           {"repository": "={{ $vars.GITHUB_REPO }}", "owner": "={{ $vars.GITHUB_OWNER }}",
+           {"repository": "fittrack", "owner": "HarishMunagapati",
             "filePath": "logs/{{ $now.format('YYYY-MM-DD') }}.yaml",
             "fileContent": "={{ $('Merge YAML').first().json.newContent }}",
-            "token": "={{ $vars.GITHUB_PAT }}",
+            "token": "your_github_pat_here",
             "resource": "file", "operation": "create", "commitMessage": commit},
            [1900, 700], cred=GH, on_error="continueErrorOutput",
            extra={"retryOnFail": True, "maxTries": 3, "waitBetweenTries": 2000})
@@ -675,7 +675,7 @@ log_fail = N("log_failed", "Log Failed", "n8n-nodes-base.telegram", 1.1,
 # ---------- wiring ----------
 poll = N("poll_schedule_trigger", "Poll Telegram Schedule", "n8n-nodes-base.scheduleTrigger", 1.2,
          {"rule": {"interval": [{"field": "cronExpression",
-                                 "expression": "={{ 60 % ($vars.POLL_SECONDS || 10) === 0 ? '*/' + ($vars.POLL_SECONDS || 10) + ' * * * * *' : 'invalid POLL_SECONDS: must divide 60' }}"}]}},
+                                 "expression": "={{ 60 % 10 === 0 ? '*/' + 10 + ' * * * * *' : 'invalid POLL_SECONDS: must divide 60' }}"}]}},
          [100, 800])
 C1(poll, load)
 C1(load, get)
