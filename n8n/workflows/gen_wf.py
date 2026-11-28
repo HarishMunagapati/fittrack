@@ -197,6 +197,23 @@ for (let idx = 0; idx < input.length; idx++) {
     push({ action: 'undo', chatId });
     continue;
   }
+  // Prayer logging: /pray <prayer_name> <time> or /pray <prayer_name> (uses current time)
+  const prayMatch = text.match(/^(pray|dua|supplication)\s+(\w+)(?:\s+(\d{1,2}:\d{2}))?$/i);
+  if (prayMatch) {
+    cleanup(pend);
+    const prayerName = prayMatch[2].replace(/_/g, ' ');
+    const prayerTime = prayMatch[3] || String(new Date().getHours()).padStart(2, '0') + ':' + String(new Date().getMinutes()).padStart(2, '0');
+    push({ action: 'log_prayer', chatId, prayer: prayerName, time: prayerTime });
+    continue;
+  }
+  // Meditation logging: /meditate <minutes> or just minutes
+  const medMatch = text.match(/^(meditate|meditation|m)\s+(\d+)$/i);
+  if (medMatch) {
+    cleanup(pend);
+    const duration = parseInt(medMatch[2]);
+    push({ action: 'log_meditation', chatId, duration });
+    continue;
+  }
   const lm = text.match(/^Log (Breakfast|Lunch|Dinner|Snack|Pre-workout|Post-workout|Early Morning|Mid-morning|Afternoon|Evening|Night)$/i);
   if (lm) {
     cleanup(pend);
@@ -298,6 +315,32 @@ for (let idx = 0; idx < input.length; idx++) {
 return out;
 """}, [900, 800])
 
+# Action for logging prayer
+is_prayer = N("is_prayer_action", "Is Prayer Log Action?", "n8n-nodes-base.if", 1,
+             {"conditions": {"string": [{"value1": "={{ $json.action }}", "value2": "log_prayer"}]}}, [1100, 820])
+log_prayer_node = N("Log Prayer", "Log Prayer", "n8n-nodes-base.code", 2,
+             {"mode": "runOnceForAllItems", "jsCode": r"""
+const actions = $('Interpret Message').all().map(i => i.json).filter(a => a && a.action === 'log_prayer');
+const out = [];
+for (const a of actions) {
+  out.push({ json: { chatId: a.chatId, prayer: a.prayer, time: a.time } });
+}
+return out;
+"""}, [1300, 820])
+
+# Action for logging meditation
+is_meditation = N("is_meditation_action", "Is Meditation Log Action?", "n8n-nodes-base.if", 1,
+             {"conditions": {"string": [{"value1": "={{ $json.action }}", "value2": "log_meditation"}]}}, [1100, 850])
+log_meditation_node = N("Log Meditation", "Log Meditation", "n8n-nodes-base.code", 2,
+             {"mode": "runOnceForAllItems", "jsCode": r"""
+const actions = $('Interpret Message').all().map(i => i.json).filter(a => a && a.action === 'log_meditation');
+const out = [];
+for (const a of actions) {
+  out.push({ json: { chatId: a.chatId, duration: a.duration } });
+}
+return out;
+"""}, [1300, 850])
+
 is_log = N("is_log_action", "Is Log Action?", "n8n-nodes-base.if", 1,
            {"conditions": {"string": [{"value1": "={{ $json.action }}", "value2": "log"}]}}, [1100, 800])
 is_today = N("is_today_action", "Is Today Action?", "n8n-nodes-base.if", 1,
@@ -335,7 +378,7 @@ menu = N("send_menu", "Send Menu", "n8n-nodes-base.telegram", 1.1,
          [1900, 1100], cred=TG)
 helpn = N("help_message", "Help Message", "n8n-nodes-base.telegram", 1.1,
           {"chatId": "={{ $json.chatId }}",
-           "text": "Tap /menu to log a meal, /today for today's totals, /undo to remove the last meal. Format: 'Name | Calories | Protein'."},
+           "text": "🍽️ *Meal Logging* — Tap /menu or say 'Log Breakfast/Lunch/Dinner/Snack'\n⏰ *Prayer* — /pray <Name> <Time> e.g. '/pray Fajr 05:30'\n🧘 *Meditation* — /meditate <minutes> e.g. '/meditate 15'\n📊 *Today* — /today for today's totals\n⏪ *Undo* — /undo to remove the last entry\n📝 *Format* — For meals: 'Name | Calories | Protein'"},
           [1900, 1250], cred=TG)
 
 getfile = N("get_telegram_file", "Get Telegram File", "n8n-nodes-base.httpRequest", 4.1,

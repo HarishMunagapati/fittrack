@@ -558,7 +558,7 @@
     },
     {
       "parameters": {
-        "jsCode": "\nconst sd = $getWorkflowStaticData('global');\nsd.pending = sd.pending || {};\nconst out = [];\nconst timeRe = /^\\d{1,2}:\\d{2}$/;\nconst STALE_MS = 30 * 60 * 1000;\nconst input = $input.all();\n\nfor (let idx = 0; idx < input.length; idx++) {\n  const msg = input[idx].json.message;\n  const chatId = String(msg.chat.id);\n  const text = (msg.text || '').trim();\n  const photos = Array.isArray(msg.photo) ? msg.photo : [];\n  const fileId = photos.length ? photos[photos.length - 1].file_id : null;\n\n  const push = (obj) => out.push({ json: obj, pairedItem: { item: idx } });\n  // A discarded photo estimate leaves its uploaded image behind; delete it.\n  const cleanup = (p) => {\n    if (p && p.vision && p.vision.image) {\n      push({ action: 'cleanup', chatId, image: p.vision.image });\n    }\n  };\n\n  let pend = sd.pending[chatId];\n  if (pend && pend.ts && Date.now() - pend.ts > STALE_MS) {\n    cleanup(pend);\n    delete sd.pending[chatId];\n    pend = undefined;\n  }\n\n  const cmd = text.split('@')[0];\n  if (cmd === '/menu' || cmd === '/start') {\n    cleanup(pend);\n    delete sd.pending[chatId];\n    push({ action: 'menu', chatId });\n    continue;\n  }\n  if (cmd === '/help') {\n    push({ action: 'help', chatId });\n    continue;\n  }\n  if (cmd === '/today') {\n    push({ action: 'today', chatId });\n    continue;\n  }\n  if (cmd === '/undo') {\n    push({ action: 'undo', chatId });\n    continue;\n  }\n  const lm = text.match(/^Log (Breakfast|Lunch|Dinner|Snack|Pre-workout|Post-workout|Early Morning|Mid-morning|Afternoon|Evening|Night)$/i);\n  if (lm) {\n    cleanup(pend);\n    let category = lm[1][0].toUpperCase() + lm[1].slice(1).toLowerCase();\n    // Normalize multi-word categories to title case\n    if (category.includes('-')) {\n      // e.g., Pre-workout, Post-workout, Early Morning, Mid-morning\n      category = lm[1].replace(/-/g, ' ').replace(/\\b\\w/g, l => l.toUpperCase()).replace(/ /g, '-').replace(/-/g, ' ');\n      if (category.includes('Pre')) category = 'Pre-workout';\n      if (category.includes('Post')) category = 'Post-workout';\n      if (category.includes('Early')) category = 'Early Morning';\n      if (category.includes('Mid')) category = 'Mid-morning';\n    }\n    sd.pending[chatId] = { category, step: 'await_input', ts: Date.now() };\n    push({ action: 'ask', chatId, category });\n    continue;\n  }\n\n  if (pend && pend.step === 'await_confirm') {\n    if (fileId) {\n      // Resending a photo replaces the vision estimate.\n      cleanup(pend);\n      push({ action: 'vision', chatId, category: pend.category, fileId });\n      continue;\n    }\n    if (/^yes$/i.test(text)) {\n      const v = pend.vision;\n      delete sd.pending[chatId];\n      push({ action: 'log', chatId, category: pend.category, time: v.time,\n             items: v.items, calories: v.calories, protein: v.protein,\n             image: v.image || '' });\n      continue;\n    }\n    let p = text.split('|').map(s => s.trim());\n    if (/^no$/i.test(p[0])) p = p.slice(1);\n    let category = pend.category;\n    let time = pend.vision.time;\n    let i = 0;\n    for (let guard = 0; guard < 2; guard++) {\n      if (timeRe.test(p[i] || '')) { time = p[i]; i++; continue; }\n      if (/^(breakfast|lunch|dinner|snack|pre-workout|post-workout|early-morning|mid-morning|evening|afternoon|night)$/i.test(p[i] || '')) {\n        let category = p[i];\n        // Normalize to proper category names\n        if (/pre-workout/i.test(category)) category = 'Pre-workout';\n        else if (/post-workout/i.test(category)) category = 'Post-workout';\n        else if (/early-morning/i.test(category)) category = 'Early Morning';\n        else if (/mid-morning/i.test(category)) category = 'Mid-morning';\n        else category = category[0].toUpperCase() + category.slice(1).toLowerCase();\n        i++;\n        continue;\n      }\n      break;\n    }\n    const items = p[i] ? [p[i]] : pend.vision.items;\n    const sumC = pend.vision.calories.reduce((a, b) => a + (parseInt(b) || 0), 0);\n    const sumP = pend.vision.protein.reduce((a, b) => a + (parseInt(b) || 0), 0);\n    const calories = parseInt(p[i + 1]) || sumC;\n    const protein = parseInt(p[i + 2]) || sumP;\n    delete sd.pending[chatId];\n    push({ action: 'log', chatId, category, time,\n           items, calories: [calories], protein: [protein],\n           image: pend.vision.image || '' });\n    continue;\n  }\n\n  if (pend && pend.step === 'await_input') {\n    if (fileId) {\n      push({ action: 'vision', chatId, category: pend.category, fileId });\n      continue;\n    }\n    if (text) {\n      const p = text.split('|').map(s => s.trim());\n      const _now = new Date();\n      let time = String(_now.getHours()).padStart(2, '0') + ':' + String(_now.getMinutes()).padStart(2, '0');\n      let i = 0;\n      if (timeRe.test(p[0])) { time = p[0]; i = 1; }\n      if (p.length >= i + 3) {\n        delete sd.pending[chatId];\n        push({ action: 'log', chatId, category: pend.category, time,\n               items: [p[i]], calories: [parseInt(p[i + 1]) || 0], protein: [parseInt(p[i + 2]) || 0] });\n        continue;\n      }\n      push({ action: 'hint', chatId });\n      continue;\n    }\n  }\n\n  if (fileId) {\n    // Photo without a meal selected: infer the category from the clock.\n    const _now = new Date();\n    const h = _now.getHours();\n    const category = h < 11 ? 'Breakfast' : h < 15 ? 'Lunch' : h < 21 ? 'Dinner' : 'Snack';\n    push({ action: 'vision', chatId, category, fileId });\n    continue;\n  }\n\n  push({ action: 'help', chatId });\n}\nreturn out;\n"
+        "jsCode": "\nconst sd = $getWorkflowStaticData('global');\nsd.pending = sd.pending || {};\nconst out = [];\nconst timeRe = /^\\d{1,2}:\\d{2}$/;\nconst STALE_MS = 30 * 60 * 1000;\nconst input = $input.all();\n\nfor (let idx = 0; idx < input.length; idx++) {\n  const msg = input[idx].json.message;\n  const chatId = String(msg.chat.id);\n  const text = (msg.text || '').trim();\n  const photos = Array.isArray(msg.photo) ? msg.photo : [];\n  const fileId = photos.length ? photos[photos.length - 1].file_id : null;\n\n  const push = (obj) => out.push({ json: obj, pairedItem: { item: idx } });\n  // A discarded photo estimate leaves its uploaded image behind; delete it.\n  const cleanup = (p) => {\n    if (p && p.vision && p.vision.image) {\n      push({ action: 'cleanup', chatId, image: p.vision.image });\n    }\n  };\n\n  let pend = sd.pending[chatId];\n  if (pend && pend.ts && Date.now() - pend.ts > STALE_MS) {\n    cleanup(pend);\n    delete sd.pending[chatId];\n    pend = undefined;\n  }\n\n  const cmd = text.split('@')[0];\n  if (cmd === '/menu' || cmd === '/start') {\n    cleanup(pend);\n    delete sd.pending[chatId];\n    push({ action: 'menu', chatId });\n    continue;\n  }\n  if (cmd === '/help') {\n    push({ action: 'help', chatId });\n    continue;\n  }\n  if (cmd === '/today') {\n    push({ action: 'today', chatId });\n    continue;\n  }\n  if (cmd === '/undo') {\n    push({ action: 'undo', chatId });\n    continue;\n  }\n  // Prayer logging: /pray <prayer_name> <time> or /pray <prayer_name> (uses current time)\n  const prayMatch = text.match(/^(pray|dua|supplication)\\s+(\\w+)(?:\\s+(\\d{1,2}:\\d{2}))?$/i);\n  if (prayMatch) {\n    cleanup(pend);\n    const prayerName = prayMatch[2].replace(/_/g, ' ');\n    const prayerTime = prayMatch[3] || String(new Date().getHours()).padStart(2, '0') + ':' + String(new Date().getMinutes()).padStart(2, '0');\n    push({ action: 'log_prayer', chatId, prayer: prayerName, time: prayerTime });\n    continue;\n  }\n  // Meditation logging: /meditate <minutes> or just minutes\n  const medMatch = text.match(/^(meditate|meditation|m)\\s+(\\d+)$/i);\n  if (medMatch) {\n    cleanup(pend);\n    const duration = parseInt(medMatch[2]);\n    push({ action: 'log_meditation', chatId, duration });\n    continue;\n  }\n  const lm = text.match(/^Log (Breakfast|Lunch|Dinner|Snack|Pre-workout|Post-workout|Early Morning|Mid-morning|Afternoon|Evening|Night)$/i);\n  if (lm) {\n    cleanup(pend);\n    let category = lm[1][0].toUpperCase() + lm[1].slice(1).toLowerCase();\n    // Normalize multi-word categories to title case\n    if (category.includes('-')) {\n      // e.g., Pre-workout, Post-workout, Early Morning, Mid-morning\n      category = lm[1].replace(/-/g, ' ').replace(/\\b\\w/g, l => l.toUpperCase()).replace(/ /g, '-').replace(/-/g, ' ');\n      if (category.includes('Pre')) category = 'Pre-workout';\n      if (category.includes('Post')) category = 'Post-workout';\n      if (category.includes('Early')) category = 'Early Morning';\n      if (category.includes('Mid')) category = 'Mid-morning';\n    }\n    sd.pending[chatId] = { category, step: 'await_input', ts: Date.now() };\n    push({ action: 'ask', chatId, category });\n    continue;\n  }\n\n  if (pend && pend.step === 'await_confirm') {\n    if (fileId) {\n      // Resending a photo replaces the vision estimate.\n      cleanup(pend);\n      push({ action: 'vision', chatId, category: pend.category, fileId });\n      continue;\n    }\n    if (/^yes$/i.test(text)) {\n      const v = pend.vision;\n      delete sd.pending[chatId];\n      push({ action: 'log', chatId, category: pend.category, time: v.time,\n             items: v.items, calories: v.calories, protein: v.protein,\n             image: v.image || '' });\n      continue;\n    }\n    let p = text.split('|').map(s => s.trim());\n    if (/^no$/i.test(p[0])) p = p.slice(1);\n    let category = pend.category;\n    let time = pend.vision.time;\n    let i = 0;\n    for (let guard = 0; guard < 2; guard++) {\n      if (timeRe.test(p[i] || '')) { time = p[i]; i++; continue; }\n      if (/^(breakfast|lunch|dinner|snack|pre-workout|post-workout|early-morning|mid-morning|evening|afternoon|night)$/i.test(p[i] || '')) {\n        let category = p[i];\n        // Normalize to proper category names\n        if (/pre-workout/i.test(category)) category = 'Pre-workout';\n        else if (/post-workout/i.test(category)) category = 'Post-workout';\n        else if (/early-morning/i.test(category)) category = 'Early Morning';\n        else if (/mid-morning/i.test(category)) category = 'Mid-morning';\n        else category = category[0].toUpperCase() + category.slice(1).toLowerCase();\n        i++;\n        continue;\n      }\n      break;\n    }\n    const items = p[i] ? [p[i]] : pend.vision.items;\n    const sumC = pend.vision.calories.reduce((a, b) => a + (parseInt(b) || 0), 0);\n    const sumP = pend.vision.protein.reduce((a, b) => a + (parseInt(b) || 0), 0);\n    const calories = parseInt(p[i + 1]) || sumC;\n    const protein = parseInt(p[i + 2]) || sumP;\n    delete sd.pending[chatId];\n    push({ action: 'log', chatId, category, time,\n           items, calories: [calories], protein: [protein],\n           image: pend.vision.image || '' });\n    continue;\n  }\n\n  if (pend && pend.step === 'await_input') {\n    if (fileId) {\n      push({ action: 'vision', chatId, category: pend.category, fileId });\n      continue;\n    }\n    if (text) {\n      const p = text.split('|').map(s => s.trim());\n      const _now = new Date();\n      let time = String(_now.getHours()).padStart(2, '0') + ':' + String(_now.getMinutes()).padStart(2, '0');\n      let i = 0;\n      if (timeRe.test(p[0])) { time = p[0]; i = 1; }\n      if (p.length >= i + 3) {\n        delete sd.pending[chatId];\n        push({ action: 'log', chatId, category: pend.category, time,\n               items: [p[i]], calories: [parseInt(p[i + 1]) || 0], protein: [parseInt(p[i + 2]) || 0] });\n        continue;\n      }\n      push({ action: 'hint', chatId });\n      continue;\n    }\n  }\n\n  if (fileId) {\n    // Photo without a meal selected: infer the category from the clock.\n    const _now = new Date();\n    const h = _now.getHours();\n    const category = h < 11 ? 'Breakfast' : h < 15 ? 'Lunch' : h < 21 ? 'Dinner' : 'Snack';\n    push({ action: 'vision', chatId, category, fileId });\n    continue;\n  }\n\n  push({ action: 'help', chatId });\n}\nreturn out;\n"
       },
       "id": "interpret_message",
       "name": "Interpret Message",
@@ -567,6 +567,74 @@
       "position": [
         900,
         800
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "string": [
+            {
+              "value1": "={{ $json.action }}",
+              "value2": "log_prayer"
+            }
+          ]
+        }
+      },
+      "id": "is_prayer_action",
+      "name": "Is Prayer Log Action?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [
+        1100,
+        820
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "\nconst actions = $('Interpret Message').all().map(i => i.json).filter(a => a && a.action === 'log_prayer');\nconst out = [];\nfor (const a of actions) {\n  out.push({ json: { chatId: a.chatId, prayer: a.prayer, time: a.time } });\n}\nreturn out;\n"
+      },
+      "id": "Log Prayer",
+      "name": "Log Prayer",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1300,
+        820
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "string": [
+            {
+              "value1": "={{ $json.action }}",
+              "value2": "log_meditation"
+            }
+          ]
+        }
+      },
+      "id": "is_meditation_action",
+      "name": "Is Meditation Log Action?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [
+        1100,
+        850
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "\nconst actions = $('Interpret Message').all().map(i => i.json).filter(a => a && a.action === 'log_meditation');\nconst out = [];\nfor (const a of actions) {\n  out.push({ json: { chatId: a.chatId, duration: a.duration } });\n}\nreturn out;\n"
+      },
+      "id": "Log Meditation",
+      "name": "Log Meditation",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1300,
+        850
       ]
     },
     {
@@ -800,7 +868,7 @@
     {
       "parameters": {
         "chatId": "={{ $json.chatId }}",
-        "text": "Tap /menu to log a meal, /today for today's totals, /undo to remove the last meal. Format: 'Name | Calories | Protein'."
+        "text": "\ud83c\udf7d\ufe0f *Meal Logging* \u2014 Tap /menu or say 'Log Breakfast/Lunch/Dinner/Snack'\n\u23f0 *Prayer* \u2014 /pray <Name> <Time> e.g. '/pray Fajr 05:30'\n\ud83e\uddd8 *Meditation* \u2014 /meditate <minutes> e.g. '/meditate 15'\n\ud83d\udcca *Today* \u2014 /today for today's totals\n\u23ea *Undo* \u2014 /undo to remove the last entry\n\ud83d\udcdd *Format* \u2014 For meals: 'Name | Calories | Protein'"
       },
       "id": "help_message",
       "name": "Help Message",
