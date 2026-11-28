@@ -970,7 +970,7 @@
     {
       "parameters": {
         "mode": "runOnceForEachItem",
-        "jsCode": "\nconst src = $('Interpret Message').item.json;\nconst nothing = () => ({ json: { chatId: src.chatId, hasFile: false, text: 'Nothing to undo today.' } });\nconst gh = $input.item.json || {};\nlet old = '';\nlet sha;\nif (gh.content) {\n  old = Buffer.from(gh.content, 'base64').toString('utf-8');\n  sha = gh.sha;\n}\nif (!old.trim() || !sha) return nothing();\nconst lines = old.split('\\n');\nconst mealsIdx = lines.findIndex(l => /^meals:\\s*(\\[\\s*\\])?\\s*$/.test(l));\nif (mealsIdx === -1) return nothing();\nconst starts = [];\nfor (let i = mealsIdx + 1; i < lines.length; i++) {\n  if (/^\\s+- /.test(lines[i])) starts.push(i);\n  else if (lines[i].trim() !== '' && !/^\\s/.test(lines[i])) break;\n}\nif (!starts.length) return nothing();\nconst start = starts[starts.length - 1];\nlet end = start;\nfor (let i = start + 1; i < lines.length; i++) {\n  if (/^\\s+\\S/.test(lines[i])) end = i;\n  else if (lines[i].trim() !== '') break;\n}\nlet removeEnd = end;\nwhile (removeEnd + 1 < lines.length && lines[removeEnd + 1].trim() === '') removeEnd++;\nconst cm = lines[start].match(/category:\\s*\"?([^\"\\n]+)\"?/);\nconst removedCategory = cm ? cm[1].trim() : 'meal';\nconst head = lines.slice(0, start);\nif (starts.length === 1) head[mealsIdx] = 'meals: []';\nconst updated = head.concat(lines.slice(removeEnd + 1)).join('\\n');\nreturn { json: { chatId: src.chatId, hasFile: true, newContent: updated, sha,\n                 removedCategory, text: 'Removed ' + removedCategory + ' from today.' } };\n"
+        "jsCode": "\nconst src = $('Interpret Message').item.json;\nconst nothing = () => ({ json: { chatId: src.chatId, hasFile: false, text: 'Nothing to undo today.' } });\nconst gh = $input.item.json || {};\nlet old = '';\nlet sha;\nif (gh.content) {\n  old = Buffer.from(gh.content, 'base64').toString('utf-8');\n  sha = gh.sha;\n}\nif (!old.trim() || !sha) return nothing();\nconst lines = old.split('\\n');\nconst mealsIdx = lines.findIndex(l => /^meals:\\s*(\\[\\s*\\])?\\s*$/.test(l));\nif (mealsIdx === -1) return nothing();\nconst starts = [];\nfor (let i = mealsIdx + 1; i < lines.length; i++) {\n  if (/^\\s+- /.test(lines[i])) starts.push(i);\n  else if (lines[i].trim() !== '' && !/^\\s/.test(lines[i])) break;\n}\nif (!starts.length) return nothing();\nconst start = starts[starts.length - 1];\nlet end = start;\nfor (let i = start + 1; i < lines.length; i++) {\n  if (/^\\s+\\S/.test(lines[i])) end = i;\n  else if (lines[i].trim() !== '') break;\n}\nlet removeEnd = end;\nwhile (removeEnd + 1 < lines.length && lines[removeEnd + 1].trim() === '') removeEnd++;\nconst cm = lines[start].match(/category:\\s*\"?([^\"\\n]+)\"?/);\nconst removedCategory = cm ? cm[1].trim() : 'meal';\nconst block = lines.slice(start, end + 1).join('\\n');\nconst im = block.match(/^\\s+image:\\s*\"?([^\"\\n]+)\"?/m);\nconst image = im ? im[1].trim() : '';\nconst head = lines.slice(0, start);\nif (starts.length === 1) head[mealsIdx] = 'meals: []';\nconst updated = head.concat(lines.slice(removeEnd + 1)).join('\\n');\nreturn { json: { chatId: src.chatId, hasFile: true, newContent: updated, sha, image,\n                 removedCategory, text: 'Removed ' + removedCategory + ' from today.' } };\n"
       },
       "id": "remove_last_meal",
       "name": "Remove Last Meal",
@@ -1030,6 +1030,51 @@
     },
     {
       "parameters": {
+        "conditions": {
+          "boolean": [
+            {
+              "value1": "={{ $json.image !== '' }}",
+              "value2": true
+            }
+          ]
+        }
+      },
+      "id": "has_photo_to_delete",
+      "name": "Has Photo to Delete?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [
+        2100,
+        250
+      ]
+    },
+    {
+      "parameters": {
+        "repository": "={{ $env.GITHUB_REPO }}",
+        "owner": "={{ $env.GITHUB_OWNER }}",
+        "filePath": "={{ $('Remove Last Meal').item.json.image }}",
+        "token": "={{ $env.GITHUB_PAT }}",
+        "resource": "file",
+        "operation": "delete",
+        "commitMessage": "=Remove photo for undone meal via n8n"
+      },
+      "id": "delete_undo_photo",
+      "name": "Delete Photo",
+      "type": "n8n-nodes-base.github",
+      "typeVersion": 1,
+      "position": [
+        2300,
+        250
+      ],
+      "credentials": {
+        "githubApi": {
+          "id": "github-cred-id"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
         "chatId": "={{ $('Remove Last Meal').item.json.chatId }}",
         "text": "={{ '\u2705 ' + $('Remove Last Meal').item.json.text }}"
       },
@@ -1038,7 +1083,7 @@
       "type": "n8n-nodes-base.telegram",
       "typeVersion": 1.1,
       "position": [
-        2100,
+        2500,
         300
       ],
       "credentials": {
@@ -1108,12 +1153,13 @@
           "id": "github-cred-id"
         }
       },
-      "onError": "continueRegularOutput"
+      "onError": "continueRegularOutput",
+      "executeOnce": true
     },
     {
       "parameters": {
-        "mode": "runOnceForEachItem",
-        "jsCode": "\nconst src = $('Interpret Message').item.json;\nconst today = $now.format('YYYY-MM-DD');\nconst category = src.category;\nconst mealTime = src.time || $now.format('HH:mm');\nconst itemsArr = Array.isArray(src.items) ? src.items : [src.items];\nconst calsArr = Array.isArray(src.calories) ? src.calories : [src.calories];\nconst protArr = Array.isArray(src.protein) ? src.protein : [src.protein];\nconst portions = itemsArr.map(() => '1 serving');\nconst image = src.image ? String(src.image) : '';\nconst totalCalories = calsArr.reduce((a, b) => a + (parseInt(b) || 0), 0);\nconst totalProtein = protArr.reduce((a, b) => a + (parseInt(b) || 0), 0);\nconst newMeal = '  - category: ' + category + '\\n' +\n  '    time: \"' + mealTime + '\"\\n' +\n  '    items: [' + itemsArr.map(x => JSON.stringify(String(x))).join(', ') + ']\\n' +\n  '    portion: [' + portions.map(x => JSON.stringify(x)).join(', ') + ']\\n' +\n  '    calories: [' + calsArr.join(', ') + ']\\n' +\n  '    protein: [' + protArr.join(', ') + ']\\n' +\n  (image ? '    image: ' + JSON.stringify(image) + '\\n' : '');\n\nlet old = '';\nlet sha;\nif ($json && $json.content) {\n  old = Buffer.from($json.content, 'base64').toString('utf-8');\n  sha = $json.sha;\n}\n\nlet updated;\nconst lines = old.split('\\n');\nconst idx = lines.findIndex(l => /^meals:\\s*(\\[\\s*\\])?\\s*$/.test(l));\nif (!old.trim()) {\n  updated = '# Daily Log for ' + today + '\\ndate: ' + today + '\\nmeals:\\n' + newMeal;\n} else if (idx === -1) {\n  updated = old.replace(/\\s*$/, '') + '\\nmeals:\\n' + newMeal;\n} else {\n  // Append inside the existing meals block, so earlier meals stay in order.\n  lines[idx] = 'meals:';\n  let end = idx;\n  for (let i = idx + 1; i < lines.length; i++) {\n    if (/^\\s+\\S/.test(lines[i])) end = i;\n    else if (lines[i].trim() !== '') break;\n  }\n  const before = lines.slice(0, idx + 1);\n  const block = lines.slice(idx + 1, end + 1);\n  const after = lines.slice(end + 1);\n  updated = before.concat(block, newMeal.replace(/\\n$/, '').split('\\n'), after).join('\\n');\n}\n\nreturn { json: { newContent: updated, sha: sha, hasFile: !!sha, category, time: mealTime,\n                 items: itemsArr, totalCalories, totalProtein, chatId: src.chatId } };\n"
+        "mode": "runOnceForAllItems",
+        "jsCode": "\nconst today = $now.format('YYYY-MM-DD');\n// All meals from this poll go into one commit: separate writes would each be based\n// on the same fetched file and the last one would silently drop the earlier meals.\nconst actions = $('Interpret Message').all().map(i => i.json).filter(a => a && a.action === 'log');\n\nfunction appendMeal(old, meal) {\n  const lines = old.split('\\n');\n  const idx = lines.findIndex(l => /^meals:\\s*(\\[\\s*\\])?\\s*$/.test(l));\n  if (!old.trim()) {\n    return '# Daily Log for ' + today + '\\ndate: ' + today + '\\nmeals:\\n' + meal;\n  }\n  if (idx === -1) return old.replace(/\\s*$/, '') + '\\nmeals:\\n' + meal;\n  lines[idx] = 'meals:';\n  let end = idx;\n  for (let i = idx + 1; i < lines.length; i++) {\n    if (/^\\s+\\S/.test(lines[i])) end = i;\n    else if (lines[i].trim() !== '') break;\n  }\n  const before = lines.slice(0, idx + 1);\n  const block = lines.slice(idx + 1, end + 1);\n  const after = lines.slice(end + 1);\n  return before.concat(block, meal.replace(/\\n$/, '').split('\\n'), after).join('\\n');\n}\n\nlet old = '';\nlet sha;\nfor (const f of $input.all()) {\n  if (f.json && f.json.content) {\n    old = Buffer.from(f.json.content, 'base64').toString('utf-8');\n    sha = f.json.sha;\n    break;\n  }\n}\n\nconst logged = [];\nfor (const src of actions) {\n  const category = src.category;\n  const mealTime = src.time || $now.format('HH:mm');\n  const itemsArr = Array.isArray(src.items) ? src.items : [src.items];\n  const calsArr = Array.isArray(src.calories) ? src.calories : [src.calories];\n  const protArr = Array.isArray(src.protein) ? src.protein : [src.protein];\n  const portions = itemsArr.map(() => '1 serving');\n  const image = src.image ? String(src.image) : '';\n  const totalCalories = calsArr.reduce((a, b) => a + (parseInt(b) || 0), 0);\n  const totalProtein = protArr.reduce((a, b) => a + (parseInt(b) || 0), 0);\n  const meal = '  - category: ' + category + '\\n' +\n    '    time: \"' + mealTime + '\"\\n' +\n    '    items: [' + itemsArr.map(x => JSON.stringify(String(x))).join(', ') + ']\\n' +\n    '    portion: [' + portions.map(x => JSON.stringify(x)).join(', ') + ']\\n' +\n    '    calories: [' + calsArr.join(', ') + ']\\n' +\n    '    protein: [' + protArr.join(', ') + ']\\n' +\n    (image ? '    image: ' + JSON.stringify(image) + '\\n' : '');\n  old = appendMeal(old, meal);\n  logged.push({ chatId: src.chatId, category, time: mealTime, items: itemsArr,\n                totalCalories, totalProtein,\n                text: '\u2705 Logged ' + category + ' at ' + mealTime + ': ' + itemsArr.join(', ') +\n                      ' \u2014 ' + totalCalories + ' kcal, ' + totalProtein + ' g protein' });\n}\n\nreturn { json: { newContent: old, sha: sha, hasFile: !!sha,\n                 chatId: actions.length ? actions[0].chatId : '',\n                 commitMessage: 'Log ' + actions.map(a => a.category).join(', ') + ' via n8n',\n                 logged } };\n"
       },
       "id": "merge_yaml",
       "name": "Merge YAML",
@@ -1154,7 +1200,7 @@
         "token": "={{ $env.GITHUB_PAT }}",
         "resource": "file",
         "operation": "edit",
-        "commitMessage": "={{ (($json.hasFile ? 'Update ' : 'Add ') + $('Interpret Message').item.json.category + ' meal log via n8n') }}"
+        "commitMessage": "={{ $('Merge YAML').first().json.commitMessage }}"
       },
       "id": "update_github_file",
       "name": "Update GitHub File",
@@ -1180,7 +1226,7 @@
         "token": "={{ $env.GITHUB_PAT }}",
         "resource": "file",
         "operation": "create",
-        "commitMessage": "={{ (($json.hasFile ? 'Update ' : 'Add ') + $('Interpret Message').item.json.category + ' meal log via n8n') }}"
+        "commitMessage": "={{ $('Merge YAML').first().json.commitMessage }}"
       },
       "id": "create_github_file",
       "name": "Create GitHub File",
@@ -1199,15 +1245,29 @@
     },
     {
       "parameters": {
-        "chatId": "={{ $('Merge YAML').item.json.chatId }}",
-        "text": "={{ '\u2705 Logged ' + $('Merge YAML').item.json.category + ' at ' + $('Merge YAML').item.json.time + ': ' + $('Merge YAML').item.json.items.join(', ') + ' \u2014 ' + $('Merge YAML').item.json.totalCalories + ' kcal, ' + $('Merge YAML').item.json.totalProtein + ' g protein' }}"
+        "mode": "runOnceForAllItems",
+        "jsCode": "\nconst m = $('Merge YAML').first().json;\nreturn (m.logged || []).map(l => ({ json: l }));\n"
+      },
+      "id": "fan_out_logged",
+      "name": "Fan Out Logged",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2100,
+        550
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $json.chatId }}",
+        "text": "={{ $json.text }}"
       },
       "id": "log_confirmation",
       "name": "Log Confirmation",
       "type": "n8n-nodes-base.telegram",
       "typeVersion": 1.1,
       "position": [
-        2100,
+        2300,
         600
       ],
       "credentials": {
@@ -1218,7 +1278,7 @@
     },
     {
       "parameters": {
-        "chatId": "={{ $('Merge YAML').item.json.chatId }}",
+        "chatId": "={{ $('Merge YAML').first().json.chatId }}",
         "text": "\u274c Could not save your meal to GitHub. Please try again."
       },
       "id": "log_failed",
@@ -1227,7 +1287,7 @@
       "typeVersion": 1.1,
       "position": [
         2100,
-        700
+        750
       ],
       "credentials": {
         "telegramApi": {
@@ -1661,7 +1721,7 @@
       "main": [
         [
           {
-            "node": "Undo Confirmation",
+            "node": "Has Photo to Delete?",
             "type": "main",
             "index": 0
           }
@@ -1669,6 +1729,35 @@
         [
           {
             "node": "Undo Failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has Photo to Delete?": {
+      "main": [
+        [
+          {
+            "node": "Delete Photo",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Undo Confirmation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Delete Photo": {
+      "main": [
+        [
+          {
+            "node": "Undo Confirmation",
             "type": "main",
             "index": 0
           }
@@ -1785,7 +1874,7 @@
       "main": [
         [
           {
-            "node": "Log Confirmation",
+            "node": "Fan Out Logged",
             "type": "main",
             "index": 0
           }
@@ -1803,7 +1892,7 @@
       "main": [
         [
           {
-            "node": "Log Confirmation",
+            "node": "Fan Out Logged",
             "type": "main",
             "index": 0
           }
@@ -1811,6 +1900,17 @@
         [
           {
             "node": "Log Failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fan Out Logged": {
+      "main": [
+        [
+          {
+            "node": "Log Confirmation",
             "type": "main",
             "index": 0
           }

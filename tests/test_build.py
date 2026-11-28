@@ -1,3 +1,4 @@
+import json
 import sys
 import tempfile
 import unittest
@@ -110,6 +111,27 @@ class BuildTests(unittest.TestCase):
         self.assertFalse(errors)
         self.assertEqual(entry["calories"], 1800)
         self.assertEqual(entry["protein"], 120)
+
+
+class WorkflowTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        path = Path(__file__).resolve().parent.parent / "n8n" / "workflows" / "fittrack.json"
+        cls.wf = json.loads(path.read_text(encoding="utf-8"))
+        cls.nodes = {n["name"]: n for n in cls.wf["nodes"]}
+
+    def _targets(self, name, out=0):
+        return [c["node"] for c in self.wf["connections"].get(name, {}).get("main", [[]])[out]]
+
+    def test_poll_meals_are_merged_into_one_write(self):
+        self.assertEqual(self.nodes["Merge YAML"]["parameters"]["mode"], "runOnceForAllItems")
+        self.assertEqual(self._targets("Update GitHub File"), ["Fan Out Logged"])
+        self.assertEqual(self._targets("Create GitHub File"), ["Fan Out Logged"])
+
+    def test_undo_deletes_the_meal_photo(self):
+        self.assertEqual(self.nodes["Delete Photo"]["parameters"]["operation"], "delete")
+        self.assertEqual(self._targets("Has Photo to Delete?"), ["Delete Photo"])
+        self.assertEqual(self._targets("Delete Photo"), ["Undo Confirmation"])
 
 
 if __name__ == "__main__":

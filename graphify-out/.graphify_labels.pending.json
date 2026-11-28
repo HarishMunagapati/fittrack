@@ -5,14 +5,9 @@
   "3": "AGENTS.md",
   "4": "DEFAULT_TYPE",
   "5": "UI Review — FitTrack Dashboard",
-  "6": "renderAdherenceChart",
+  "6": "WorkflowTests",
   "7": "build.py",
   "8": "deploy.yml",
-  "9": "meals",
   "10": "FitTrack 🏋️‍♂️📊",
-  "11": "6. Source format: markdown vs JSON vs YAML",
-  "12": "BuildTests",
-  "13": "renderAll",
-  "14": "setGlobalTimeframe",
-  "15": "daysAgo"
+  "12": "BuildTests"
 }
