@@ -1,96 +1,405 @@
 {
-  "name": "FitTrack Check-In",
+  "name": "FitTrack Check-In & Git Sync",
   "nodes": [
     {
-      "parameters": { "cronExpression": "0 10 * * *", "timezone": "Asia/Kolkata" },
-      "name": "Cron Breakfast",
-      "type": "n8n-nodes-base.cron",
-      "typeVersion": 1,
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 10 * * *"
+            }
+          ]
+        }
+      },
+      "id": "cron-breakfast",
+      "name": "Cron Breakfast (10:00)",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
       "position": [240, 300]
     },
     {
-      "parameters": { "chatId": "REPLACE_WITH_YOUR_TELEGRAM_CHAT_ID", "text": "🍳 Breakfast time — send your breakfast as a pipe line (e.g. `Breakfast | oats, berries, honey | 450`) or a photo." },
-      "name": "Send Breakfast",
+      "parameters": {
+        "chatId": "={{ $env.TELEGRAM_CHAT_ID || 'REPLACE_WITH_YOUR_TELEGRAM_CHAT_ID' }}",
+        "text": "🍳 *Breakfast Check-In*\n\nReply with text (e.g. `Breakfast | Oats, Berries, Honey | 450 | 11`) or send a meal photo!"
+      },
+      "id": "send-breakfast",
+      "name": "Send Breakfast Nudge",
       "type": "n8n-nodes-base.telegram",
       "typeVersion": 1.1,
-      "position": [460, 300]
-    },
-    {
-      "parameters": { "cronExpression": "0 13 * * *", "timezone": "Asia/Kolkata" },
-      "name": "Cron Lunch",
-      "type": "n8n-nodes-base.cron",
-      "typeVersion": 1,
-      "position": [240, 560]
-    },
-    {
-      "parameters": { "chatId": "REPLACE_WITH_YOUR_TELEGRAM_CHAT_ID", "text": "🍽️ Lunch time — send your lunch as a pipe line (e.g. `Lunch | Grilled Chicken Breast, Greens, Dressing | 400`) or a photo." },
-      "name": "Send Lunch",
-      "type": "n8n-nodes-base.telegram",
-      "typeVersion": 1.1,
-      "position": [460, 560]
-    },
-    {
-      "parameters": { "cronExpression": "0 19 * * *", "timezone": "Asia/Kolkata" },
-      "name": "Cron Dinner",
-      "type": "n8n-nodes-base.cron",
-      "typeVersion": 1,
-      "position": [240, 820]
-    },
-    {
-      "parameters": { "chatId": "REPLACE_WITH_YOUR_TELEGRAM_CHAT_ID", "text": "🍽️ Dinner time — send your dinner as a pipe line (e.g. `Dinner | Baked Salmon, Asparagus, Quinoa | 650`) or a photo." },
-      "name": "Send Dinner",
-      "type": "n8n-nodes-base.telegram",
-      "typeVersion": 1.1,
-      "position": [460, 820]
-    },
-    {
-      "parameters": { "cronExpression": "*/40 * * * *", "timezone": "Asia/Kolkata" },
-      "name": "Cron Water",
-      "type": "n8n-nodes-base.cron",
-      "typeVersion": 1,
-      "position": [240, 1080]
-    },
-    {
-      "parameters": { "chatId": "REPLACE_WITH_YOUR_TELEGRAM_CHAT_ID", "text": "💧 Hydration check — time to drink water / log today's water intake." },
-      "name": "Send Water",
-      "type": "n8n-nodes-base.telegram",
-      "typeVersion": 1.1,
-      "position": [460, 1080]
-    },
-    {
-      "parameters": { "updates": ["message"] },
-      "name": "Telegram Trigger",
-      "type": "n8n-nodes-base.telegram",
-      "typeVersion": 1.1,
-      "position": [240, 1340]
+      "position": [480, 300],
+      "credentials": {
+        "telegramApi": {
+          "id": "telegram-cred-id",
+          "name": "Telegram Bot Token"
+        }
+      }
     },
     {
       "parameters": {
-        "model": "GPT-4o",
-        "prompt": "You are a nutrition assistant. Estimate calories and protein for the food in this image. Reply as JSON: {\"items\": [{\"food\": \"string\", \"calories\": number, \"protein\": number}]}"
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 13 * * *"
+            }
+          ]
+        }
       },
-      "name": "LLM Vision",
-      "type": "n8n-nodes-base.langchain",
-      "typeVersion": 1,
-      "position": [460, 1340]
+      "id": "cron-lunch",
+      "name": "Cron Lunch (13:00)",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [240, 500]
     },
     {
-      "parameters": { "url": "http://localhost:8000/write-log", "method": "POST", "jsonParameters": true, "jsonBody": "={{ $json }}" },
-      "name": "Log Writer",
+      "parameters": {
+        "chatId": "={{ $env.TELEGRAM_CHAT_ID || 'REPLACE_WITH_YOUR_TELEGRAM_CHAT_ID' }}",
+        "text": "🍽️ *Lunch Check-In*\n\nReply with text (e.g. `Lunch | Chicken Salad | 400 | 48`) or send a meal photo!"
+      },
+      "id": "send-lunch",
+      "name": "Send Lunch Nudge",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.1,
+      "position": [480, 500],
+      "credentials": {
+        "telegramApi": {
+          "id": "telegram-cred-id",
+          "name": "Telegram Bot Token"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 19 * * *"
+            }
+          ]
+        }
+      },
+      "id": "cron-dinner",
+      "name": "Cron Dinner (19:00)",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [240, 700]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $env.TELEGRAM_CHAT_ID || 'REPLACE_WITH_YOUR_TELEGRAM_CHAT_ID' }}",
+        "text": "🥗 *Dinner Check-In*\n\nReply with text (e.g. `Dinner | Salmon, Quinoa | 650 | 47`) or send a meal photo!"
+      },
+      "id": "send-dinner",
+      "name": "Send Dinner Nudge",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.1,
+      "position": [480, 700],
+      "credentials": {
+        "telegramApi": {
+          "id": "telegram-cred-id",
+          "name": "Telegram Bot Token"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "*/40 * * * *"
+            }
+          ]
+        }
+      },
+      "id": "cron-water",
+      "name": "Cron Water (every 40m)",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [240, 900]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $env.TELEGRAM_CHAT_ID || 'REPLACE_WITH_YOUR_TELEGRAM_CHAT_ID' }}",
+        "text": "💧 *Hydration Nudge*\n\nDon't forget to drink water! Reply `Water | 250ml` to log intake."
+      },
+      "id": "send-water",
+      "name": "Send Water Reminder",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.1,
+      "position": [480, 900],
+      "credentials": {
+        "telegramApi": {
+          "id": "telegram-cred-id",
+          "name": "Telegram Bot Token"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "updates": ["message"]
+      },
+      "id": "telegram-trigger",
+      "name": "Telegram Trigger (Incoming)",
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.1,
+      "position": [240, 1150],
+      "credentials": {
+        "telegramApi": {
+          "id": "telegram-cred-id",
+          "name": "Telegram Bot Token"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "boolean": [
+            {
+              "value1": "={{ Boolean($json.message.photo) }}",
+              "value2": true
+            }
+          ]
+        }
+      },
+      "id": "check-is-photo",
+      "name": "Is Meal Photo?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [480, 1150]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.FREELLMAPI_URL || 'https://api.freellmapi.com/v1/chat/completions' }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.FREELLMAPI_KEY }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"model\": \"gpt-4o\",\n  \"messages\": [\n    {\n      \"role\": \"user\",\n      \"content\": [\n        {\n          \"type\": \"text\",\n          \"text\": \"Estimate food items, portion sizes, total calories, and protein grams for this meal photo. Output valid JSON: {\\\"category\\\": \\\"Lunch\\\", \\\"items\\\": [\\\"food\\\"], \\\"portion\\\": [\\\"size\\\"], \\\"calories\\\": [100], \\\"protein\\\": [10]}\"\n        },\n        {\n          \"type\": \"image_url\",\n          \"image_url\": {\n            \"url\": \"={{ $json.message.photo.slice(-1)[0].file_id }}\"\n          }\n        }\n      ]\n    }\n  ]\n}"
+      },
+      "id": "llm-vision-analysis",
+      "name": "LLM Vision (freeLLMAPI / Multimodal)",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.1,
-      "position": [660, 1340]
+      "position": [720, 1050]
+    },
+    {
+      "parameters": {
+        "values": {
+          "string": [
+            {
+              "name": "rawText",
+              "value": "={{ $json.message.text }}"
+            }
+          ]
+        }
+      },
+      "id": "parse-text-input",
+      "name": "Parse Text Input",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 2,
+      "position": [720, 1250]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.LOG_WRITER_URL || 'http://localhost:8000/write-log' }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}"
+      },
+      "id": "log-writer-webhook",
+      "name": "Host Log Writer (POST /write-log)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [960, 1150]
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "resource": "file",
+        "operation": "edit",
+        "owner": "={{ $env.GITHUB_OWNER }}",
+        "repository": "={{ $env.GITHUB_REPO }}",
+        "filePath": "=logs/{{ new Date().toISOString().split('T')[0] }}.yaml",
+        "fileContent": "={{ $json.yamlContent }}",
+        "commitMessage": "=feat(log): update {{ new Date().toISOString().split('T')[0] }} via n8n [skip ci]"
+      },
+      "id": "github-commit-node",
+      "name": "GitHub Push File (n8n PAT)",
+      "type": "n8n-nodes-base.github",
+      "typeVersion": 1,
+      "position": [1200, 1150],
+      "credentials": {
+        "githubOAuth2Api": {
+          "id": "github-cred-id",
+          "name": "GitHub Personal Access Token"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $json.message ? $json.message.chat.id : $env.TELEGRAM_CHAT_ID }}",
+        "text": "✅ *Log committed & pushed to GitHub!*"
+      },
+      "id": "send-confirmation",
+      "name": "Send Confirmation Telegram",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.1,
+      "position": [1440, 1150],
+      "credentials": {
+        "telegramApi": {
+          "id": "telegram-cred-id",
+          "name": "Telegram Bot Token"
+        }
+      }
     }
   ],
   "connections": {
-    "Cron Breakfast": { "main": [[{ "node": "Send Breakfast", "type": "main", "index": 0 }]] },
-    "Cron Lunch": { "main": [[{ "node": "Send Lunch", "type": "main", "index": 0 }]] },
-    "Cron Dinner": { "main": [[{ "node": "Send Dinner", "type": "main", "index": 0 }]] },
-    "Cron Water": { "main": [[{ "node": "Send Water", "type": "main", "index": 0 }]] },
-    "Telegram Trigger": { "main": [[{ "node": "LLM Vision", "type": "main", "index": 0 }]] },
-    "LLM Vision": { "main": [[{ "node": "Log Writer", "type": "main", "index": 0 }]] }
+    "Cron Breakfast (10:00)": {
+      "main": [
+        [
+          {
+            "node": "Send Breakfast Nudge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Cron Lunch (13:00)": {
+      "main": [
+        [
+          {
+            "node": "Send Lunch Nudge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Cron Dinner (19:00)": {
+      "main": [
+        [
+          {
+            "node": "Send Dinner Nudge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Cron Water (every 40m)": {
+      "main": [
+        [
+          {
+            "node": "Send Water Reminder",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Telegram Trigger (Incoming)": {
+      "main": [
+        [
+          {
+            "node": "Is Meal Photo?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Meal Photo?": {
+      "main": [
+        [
+          {
+            "node": "LLM Vision (freeLLMAPI / Multimodal)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Parse Text Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "LLM Vision (freeLLMAPI / Multimodal)": {
+      "main": [
+        [
+          {
+            "node": "Host Log Writer (POST /write-log)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Text Input": {
+      "main": [
+        [
+          {
+            "node": "Host Log Writer (POST /write-log)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Host Log Writer (POST /write-log)": {
+      "main": [
+        [
+          {
+            "node": "GitHub Push File (n8n PAT)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GitHub Push File (n8n PAT)": {
+      "main": [
+        [
+          {
+            "node": "Send Confirmation Telegram",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
   },
-  "active": false,
-  "settings": { "executionOrder": "v1" },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1"
+  },
   "id": "fittrack"
 }
