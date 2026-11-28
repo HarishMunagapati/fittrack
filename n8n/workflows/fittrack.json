@@ -645,7 +645,7 @@
         "token": "={{ $env.GITHUB_PAT }}",
         "resource": "file",
         "operation": "update",
-        "commitMessage": "Update meal log via n8n"
+        "commitMessage": "={{ 'Update ' + $('Set Context').first().json.category + ' meal log via n8n' }}"
       },
       "id": "update_github_file",
       "name": "Update GitHub File",
