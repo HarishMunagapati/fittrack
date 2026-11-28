@@ -78,7 +78,7 @@ def detailed(wf, ids):
 
 
 HIGH_LEVEL = """flowchart LR
-  poll["Poll Telegram<br/>every minute"] --> auth{"Authorized?"}
+  poll["Poll Telegram<br/>every 10 s"] --> auth{"Authorized?"}
   auth -->|no| deny["Unauthorized reply"]
   auth -->|yes| route{"Interpret Message"}
 

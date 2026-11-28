@@ -124,6 +124,10 @@ class WorkflowTests(unittest.TestCase):
     def _targets(self, name, out=0):
         return [c["node"] for c in self.wf["connections"].get(name, {}).get("main", [[]])[out]]
 
+    def test_poll_runs_every_ten_seconds(self):
+        rule = self.nodes["Poll Telegram Schedule"]["parameters"]["rule"]["interval"][0]
+        self.assertEqual(rule, {"field": "seconds", "secondsInterval": 10})
+
     def test_poll_meals_are_merged_into_one_write(self):
         self.assertEqual(self.nodes["Merge YAML"]["parameters"]["mode"], "runOnceForAllItems")
         self.assertEqual(self._targets("Update GitHub File"), ["Fan Out Logged"])

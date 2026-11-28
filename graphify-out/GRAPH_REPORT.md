@@ -1,17 +1,17 @@
 # Graph Report - site-hfitness  (2026-11-28)
 
 ## Corpus Check
-- 16 files · ~20,721 words
+- 16 files · ~20,756 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 3 file(s) not represented in the graph (top: .example 1, (none) 1, .css 1)
 
 ## Summary
-- 212 nodes · 303 edges · 14 communities (10 shown, 4 thin omitted)
+- 213 nodes · 304 edges · 14 communities (10 shown, 4 thin omitted)
 - Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 2 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `749c1dbb`
+- Built from commit: `d9f27479`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -34,12 +34,12 @@
 1. `BuildTests` - 15 edges
 2. `Telegram Daily Check-In Agent — Redesign Document` - 14 edges
 3. `renderAll()` - 12 edges
-4. `renderAdherenceChart()` - 8 edges
-5. `renderMultiChart()` - 8 edges
-6. `setText()` - 8 edges
-7. `parse()` - 8 edges
-8. `5. Interaction design` - 8 edges
-9. `WorkflowTests` - 7 edges
+4. `WorkflowTests` - 8 edges
+5. `renderAdherenceChart()` - 8 edges
+6. `renderMultiChart()` - 8 edges
+7. `setText()` - 8 edges
+8. `parse()` - 8 edges
+9. `5. Interaction design` - 8 edges
 10. `FitTrack 🏋️‍♂️📊` - 7 edges
 
 ## Surprising Connections (you probably didn't know these)
@@ -105,9 +105,9 @@ _Questions this graph is uniquely positioned to answer:_
   _High betweenness centrality (0.021) - this node is a cross-community bridge._
 - **Should `2026-11-27.yaml` be split into smaller, more focused modules?**
   _Cohesion score 0.07692307692307693 - nodes in this community are weakly interconnected._
+- **Why does `WorkflowTests` connect `WorkflowTests` to `test_build.py`?**
+  _High betweenness centrality (0.017) - this node is a cross-community bridge._
 - **Should `scripts.js` be split into smaller, more focused modules?**
   _Cohesion score 0.0971322849213691 - nodes in this community are weakly interconnected._
 - **Should `deploy.yml` be split into smaller, more focused modules?**
   _Cohesion score 0.13333333333333333 - nodes in this community are weakly interconnected._
-- **Should `FitTrack 🏋️‍♂️📊` be split into smaller, more focused modules?**
-  _Cohesion score 0.10526315789473684 - nodes in this community are weakly interconnected._
