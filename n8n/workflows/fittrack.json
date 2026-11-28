@@ -23,10 +23,10 @@
     },
     {
       "parameters": {
-        "repository": "={{ $env.GITHUB_REPO }}",
-        "owner": "={{ $env.GITHUB_OWNER }}",
+        "repository": "={{ $vars.GITHUB_REPO }}",
+        "owner": "={{ $vars.GITHUB_OWNER }}",
         "filePath": "logs/{{ $now.format('YYYY-MM-DD') }}.yaml",
-        "token": "={{ $env.GITHUB_PAT }}",
+        "token": "={{ $vars.GITHUB_PAT }}",
         "resource": "file",
         "operation": "get",
         "options": {}
@@ -76,7 +76,7 @@
     },
     {
       "parameters": {
-        "chatId": "={{ $env.TELEGRAM_CHAT_ID }}",
+        "chatId": "={{ $vars.TELEGRAM_CHAT_ID }}",
         "text": "\ud83c\udf73 *Breakfast Time!*",
         "additionalFields": {
           "parse_mode": "Markdown"
@@ -129,10 +129,10 @@
     },
     {
       "parameters": {
-        "repository": "={{ $env.GITHUB_REPO }}",
-        "owner": "={{ $env.GITHUB_OWNER }}",
+        "repository": "={{ $vars.GITHUB_REPO }}",
+        "owner": "={{ $vars.GITHUB_OWNER }}",
         "filePath": "logs/{{ $now.format('YYYY-MM-DD') }}.yaml",
-        "token": "={{ $env.GITHUB_PAT }}",
+        "token": "={{ $vars.GITHUB_PAT }}",
         "resource": "file",
         "operation": "get",
         "options": {}
@@ -182,7 +182,7 @@
     },
     {
       "parameters": {
-        "chatId": "={{ $env.TELEGRAM_CHAT_ID }}",
+        "chatId": "={{ $vars.TELEGRAM_CHAT_ID }}",
         "text": "\ud83c\udf7d\ufe0f *Lunch Time!*",
         "additionalFields": {
           "parse_mode": "Markdown"
@@ -235,10 +235,10 @@
     },
     {
       "parameters": {
-        "repository": "={{ $env.GITHUB_REPO }}",
-        "owner": "={{ $env.GITHUB_OWNER }}",
+        "repository": "={{ $vars.GITHUB_REPO }}",
+        "owner": "={{ $vars.GITHUB_OWNER }}",
         "filePath": "logs/{{ $now.format('YYYY-MM-DD') }}.yaml",
-        "token": "={{ $env.GITHUB_PAT }}",
+        "token": "={{ $vars.GITHUB_PAT }}",
         "resource": "file",
         "operation": "get",
         "options": {}
@@ -288,7 +288,7 @@
     },
     {
       "parameters": {
-        "chatId": "={{ $env.TELEGRAM_CHAT_ID }}",
+        "chatId": "={{ $vars.TELEGRAM_CHAT_ID }}",
         "text": "\ud83e\udd57 *Dinner Time!*",
         "additionalFields": {
           "parse_mode": "Markdown"
@@ -349,7 +349,7 @@
     },
     {
       "parameters": {
-        "chatId": "={{ $env.TELEGRAM_CHAT_ID }}",
+        "chatId": "={{ $vars.TELEGRAM_CHAT_ID }}",
         "text": "\ud83d\udca7 *Water check* \u2014 drink a glass and log it on the dashboard.",
         "additionalFields": {
           "parse_mode": "Markdown"
@@ -383,7 +383,7 @@
     {
       "parameters": {
         "method": "POST",
-        "url": "=https://api.telegram.org/bot{{ $env.TELEGRAM_BOT_TOKEN }}/setMyCommands",
+        "url": "=https://api.telegram.org/bot{{ $vars.TELEGRAM_BOT_TOKEN }}/setMyCommands",
         "sendBody": true,
         "specifyBody": "json",
         "jsonBody": "={{ JSON.stringify({ commands: [{ command: 'menu', description: 'Log a meal' }, { command: 'today', description: 'Today totals' }, { command: 'undo', description: 'Remove the last meal' }, { command: 'help', description: 'Show help' }] }) }}",
@@ -434,10 +434,10 @@
     },
     {
       "parameters": {
-        "repository": "={{ $env.GITHUB_REPO }}",
-        "owner": "={{ $env.GITHUB_OWNER }}",
+        "repository": "={{ $vars.GITHUB_REPO }}",
+        "owner": "={{ $vars.GITHUB_OWNER }}",
         "filePath": "={{ $json.image }}",
-        "token": "={{ $env.GITHUB_PAT }}",
+        "token": "={{ $vars.GITHUB_PAT }}",
         "resource": "file",
         "operation": "delete",
         "commitMessage": "=Remove abandoned meal photo via n8n"
@@ -473,7 +473,7 @@
     {
       "parameters": {
         "method": "GET",
-        "url": "=https://api.telegram.org/bot{{ $env.TELEGRAM_BOT_TOKEN }}/getUpdates",
+        "url": "=https://api.telegram.org/bot{{ $vars.TELEGRAM_BOT_TOKEN }}/getUpdates",
         "sendQuery": true,
         "queryParameters": {
           "parameters": [
@@ -503,7 +503,7 @@
     },
     {
       "parameters": {
-        "jsCode": "\nconst res = $json;\nif (!res || !res.ok || !Array.isArray(res.result) || res.result.length === 0) return [];\nconst out = [];\nlet maxId = 0;\nfor (const u of res.result) {\n  if (u.update_id > maxId) maxId = u.update_id;\n  if (u.message) out.push({ json: { message: u.message } });\n}\nconst sd = $getWorkflowStaticData('global');\nif (maxId > 0) sd.lastUpdateId = maxId;\nreturn out;\n"
+        "jsCode": "\nconst res = $json;\nif (!res || !res.ok || !Array.isArray(res.result) || res.result.length === 0) return [];\nconst out = [];\nlet maxId = 0;\nfor (const u of res.result) {\n  if (u.update_id > maxId) maxId = u.update_id;\n  if (u.message) out.push({ json: { message: u.message, updateId: u.update_id } });\n}\nreturn out;\n"
       },
       "id": "parse_telegram_updates",
       "name": "Parse Updates & Advance Offset",
@@ -520,7 +520,7 @@
           "string": [
             {
               "value1": "={{ String($json.message.chat.id) }}",
-              "value2": "={{ String($env.TELEGRAM_CHAT_ID) }}"
+              "value2": "={{ String($vars.TELEGRAM_CHAT_ID) }}"
             }
           ]
         }
@@ -651,10 +651,10 @@
     },
     {
       "parameters": {
-        "repository": "={{ $env.GITHUB_REPO }}",
-        "owner": "={{ $env.GITHUB_OWNER }}",
+        "repository": "={{ $vars.GITHUB_REPO }}",
+        "owner": "={{ $vars.GITHUB_OWNER }}",
         "filePath": "={{ $json.image }}",
-        "token": "={{ $env.GITHUB_PAT }}",
+        "token": "={{ $vars.GITHUB_PAT }}",
         "resource": "file",
         "operation": "delete",
         "commitMessage": "=Remove abandoned meal photo via n8n"
@@ -819,7 +819,7 @@
     {
       "parameters": {
         "method": "GET",
-        "url": "=https://api.telegram.org/bot{{ $env.TELEGRAM_BOT_TOKEN }}/getFile",
+        "url": "=https://api.telegram.org/bot{{ $vars.TELEGRAM_BOT_TOKEN }}/getFile",
         "sendQuery": true,
         "queryParameters": {
           "parameters": [
@@ -849,7 +849,7 @@
     {
       "parameters": {
         "method": "GET",
-        "url": "=https://api.telegram.org/file/bot{{ $env.TELEGRAM_BOT_TOKEN }}/{{ $json.result.file_path }}",
+        "url": "=https://api.telegram.org/file/bot{{ $vars.TELEGRAM_BOT_TOKEN }}/{{ $json.result.file_path }}",
         "options": {
           "response": {
             "response": {
@@ -885,7 +885,7 @@
     {
       "parameters": {
         "method": "POST",
-        "url": "={{ $env.FREELLMAPI_URL }}",
+        "url": "={{ $vars.FREELLMAPI_URL }}",
         "sendHeaders": true,
         "sendBody": true,
         "contentType": "multipart-form-data",
@@ -893,7 +893,7 @@
           "parameters": [
             {
               "name": "model",
-              "value": "={{ $env.LLM_MODEL || 'gpt-4o' }}"
+              "value": "={{ $vars.LLM_MODEL || 'gpt-4o' }}"
             },
             {
               "name": "prompt",
@@ -922,13 +922,13 @@
     {
       "parameters": {
         "method": "PUT",
-        "url": "=https://api.github.com/repos/{{ $env.GITHUB_OWNER }}/{{ $env.GITHUB_REPO }}/contents/{{ $('Prepare Image').item.json.imagePath }}",
+        "url": "=https://api.github.com/repos/{{ $vars.GITHUB_OWNER }}/{{ $vars.GITHUB_REPO }}/contents/{{ $('Prepare Image').item.json.imagePath }}",
         "sendHeaders": true,
         "headerParameters": {
           "parameters": [
             {
               "name": "Authorization",
-              "value": "=Bearer {{ $env.GITHUB_PAT }}"
+              "value": "=Bearer {{ $vars.GITHUB_PAT }}"
             },
             {
               "name": "Accept",
@@ -990,10 +990,10 @@
     },
     {
       "parameters": {
-        "repository": "={{ $env.GITHUB_REPO }}",
-        "owner": "={{ $env.GITHUB_OWNER }}",
+        "repository": "={{ $vars.GITHUB_REPO }}",
+        "owner": "={{ $vars.GITHUB_OWNER }}",
         "filePath": "logs/{{ $now.format('YYYY-MM-DD') }}.yaml",
-        "token": "={{ $env.GITHUB_PAT }}",
+        "token": "={{ $vars.GITHUB_PAT }}",
         "resource": "file",
         "operation": "get",
         "options": {}
@@ -1048,10 +1048,10 @@
     },
     {
       "parameters": {
-        "repository": "={{ $env.GITHUB_REPO }}",
-        "owner": "={{ $env.GITHUB_OWNER }}",
+        "repository": "={{ $vars.GITHUB_REPO }}",
+        "owner": "={{ $vars.GITHUB_OWNER }}",
         "filePath": "logs/{{ $now.format('YYYY-MM-DD') }}.yaml",
-        "token": "={{ $env.GITHUB_PAT }}",
+        "token": "={{ $vars.GITHUB_PAT }}",
         "resource": "file",
         "operation": "get",
         "options": {}
@@ -1122,12 +1122,12 @@
     },
     {
       "parameters": {
-        "repository": "={{ $env.GITHUB_REPO }}",
-        "owner": "={{ $env.GITHUB_OWNER }}",
+        "repository": "={{ $vars.GITHUB_REPO }}",
+        "owner": "={{ $vars.GITHUB_OWNER }}",
         "filePath": "logs/{{ $now.format('YYYY-MM-DD') }}.yaml",
         "fileContent": "={{ $json.newContent }}",
         "sha": "={{ $json.sha }}",
-        "token": "={{ $env.GITHUB_PAT }}",
+        "token": "={{ $vars.GITHUB_PAT }}",
         "resource": "file",
         "operation": "edit",
         "commitMessage": "=Remove last meal via n8n"
@@ -1169,10 +1169,10 @@
     },
     {
       "parameters": {
-        "repository": "={{ $env.GITHUB_REPO }}",
-        "owner": "={{ $env.GITHUB_OWNER }}",
+        "repository": "={{ $vars.GITHUB_REPO }}",
+        "owner": "={{ $vars.GITHUB_OWNER }}",
         "filePath": "={{ $json.image }}",
-        "token": "={{ $env.GITHUB_PAT }}",
+        "token": "={{ $vars.GITHUB_PAT }}",
         "resource": "file",
         "operation": "delete",
         "commitMessage": "=Remove photo for undone meal via n8n"
@@ -1251,10 +1251,10 @@
     },
     {
       "parameters": {
-        "repository": "={{ $env.GITHUB_REPO }}",
-        "owner": "={{ $env.GITHUB_OWNER }}",
+        "repository": "={{ $vars.GITHUB_REPO }}",
+        "owner": "={{ $vars.GITHUB_OWNER }}",
         "filePath": "logs/{{ $now.format('YYYY-MM-DD') }}.yaml",
-        "token": "={{ $env.GITHUB_PAT }}",
+        "token": "={{ $vars.GITHUB_PAT }}",
         "resource": "file",
         "operation": "get",
         "options": {}
@@ -1311,12 +1311,12 @@
     },
     {
       "parameters": {
-        "repository": "={{ $env.GITHUB_REPO }}",
-        "owner": "={{ $env.GITHUB_OWNER }}",
+        "repository": "={{ $vars.GITHUB_REPO }}",
+        "owner": "={{ $vars.GITHUB_OWNER }}",
         "filePath": "logs/{{ $now.format('YYYY-MM-DD') }}.yaml",
         "fileContent": "={{ $('Merge YAML').first().json.newContent }}",
         "sha": "={{ $('Merge YAML').first().json.sha }}",
-        "token": "={{ $env.GITHUB_PAT }}",
+        "token": "={{ $vars.GITHUB_PAT }}",
         "resource": "file",
         "operation": "edit",
         "commitMessage": "={{ $('Merge YAML').first().json.commitMessage }}"
@@ -1341,11 +1341,11 @@
     },
     {
       "parameters": {
-        "repository": "={{ $env.GITHUB_REPO }}",
-        "owner": "={{ $env.GITHUB_OWNER }}",
+        "repository": "={{ $vars.GITHUB_REPO }}",
+        "owner": "={{ $vars.GITHUB_OWNER }}",
         "filePath": "logs/{{ $now.format('YYYY-MM-DD') }}.yaml",
         "fileContent": "={{ $('Merge YAML').first().json.newContent }}",
-        "token": "={{ $env.GITHUB_PAT }}",
+        "token": "={{ $vars.GITHUB_PAT }}",
         "resource": "file",
         "operation": "create",
         "commitMessage": "={{ $('Merge YAML').first().json.commitMessage }}"
@@ -1426,7 +1426,7 @@
           "interval": [
             {
               "field": "cronExpression",
-              "expression": "={{ 60 % ($env.POLL_SECONDS || 10) === 0 ? '*/' + ($env.POLL_SECONDS || 10) + ' * * * * *' : 'invalid POLL_SECONDS: must divide 60' }}"
+              "expression": "={{ 60 % ($vars.POLL_SECONDS || 10) === 0 ? '*/' + ($vars.POLL_SECONDS || 10) + ' * * * * *' : 'invalid POLL_SECONDS: must divide 60' }}"
             }
           ]
         }
