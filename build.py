@@ -55,7 +55,7 @@ def meal_time(value):
 
 
 def meal_items(meal):
-    foods = meal.get("items") or []
+    foods = as_list(meal.get("items"))
     portions = as_list(meal.get("portion"))
     calories = as_list(meal.get("calories"))
     protein = as_list(meal.get("protein"))
@@ -68,17 +68,6 @@ def meal_items(meal):
         }
         for i, food in enumerate(foods)
     ]
-
-
-def sum_meals(meals):
-    total = 0
-    for meal in meals or []:
-        for c in as_list(meal.get("calories")):
-            try:
-                total += int(c)
-            except (TypeError, ValueError):
-                pass
-    return total
 
 
 def sum_workout_calories(workouts):
@@ -121,17 +110,8 @@ def parse(path):
 
     # When meals exist, their item sums are the truth. Top-level totals are only a
     # fallback for days logged without a meals list, so appended meals never go stale.
-    calories = doc.get("calories")
-    if meals:
-        calories = sum(m["calories"] for m in meals)
-    elif calories is None:
-        calories = sum_meals(doc.get("meals"))
-
-    protein = doc.get("protein")
-    if meals:
-        protein = sum(m["protein"] for m in meals)
-    elif protein is None:
-        protein = sum(m["protein"] for m in meals)
+    calories = sum(m["calories"] for m in meals) if meals else doc.get("calories")
+    protein = sum(m["protein"] for m in meals) if meals else doc.get("protein")
 
     activities = doc.get("activities")
     if activities:

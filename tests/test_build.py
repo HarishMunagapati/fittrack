@@ -94,6 +94,23 @@ class BuildTests(unittest.TestCase):
         self.assertFalse(errors)
         self.assertEqual(entry["meals"][0]["image"], "")
 
+    def test_scalar_meal_items_are_supported(self):
+        entry, errors = self._parse(
+            "2026-12-05.yaml",
+            "date: 2026-12-05\nmeals:\n  - category: Lunch\n    items: Chicken\n    calories: 400\n    protein: 40\n",
+        )
+        self.assertFalse(errors)
+        self.assertEqual(entry["meals"][0]["items"][0]["food"], "Chicken")
+        self.assertEqual(entry["meals"][0]["calories"], 400)
+
+    def test_top_level_totals_used_without_meals(self):
+        entry, errors = self._parse(
+            "2026-12-06.yaml", "date: 2026-12-06\ncalories: 1800\nprotein: 120\n"
+        )
+        self.assertFalse(errors)
+        self.assertEqual(entry["calories"], 1800)
+        self.assertEqual(entry["protein"], 120)
+
 
 if __name__ == "__main__":
     unittest.main()

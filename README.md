@@ -65,6 +65,9 @@ docker run ... n8n
 - Meal photos are uploaded to `media/YYYY-MM-DD/` through the GitHub API and linked from the meal's `image` field; the Logs page shows a thumbnail.
 - Env vars (n8n **Settings → Variables** or environment): `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, `GITHUB_OWNER`, `GITHUB_REPO`, `GITHUB_PAT`, `FREELLMAPI_URL`, `LLM_MODEL`.
 - Credentials: bind a Telegram API credential to the Telegram nodes and a GitHub API credential to the GitHub nodes.
+- Set the n8n instance/workflow timezone (`GENERIC_TIMEZONE` or workflow settings) to your local zone. `$now` decides both the log date and the meal time.
+- If the bot previously used a webhook, delete it before polling or `getUpdates` returns `409 Conflict`: `curl "https://api.telegram.org/bot<TOKEN>/deleteWebhook"`.
+- Meal photos are committed to this repo. If the repo is public, the photos are public too — use a private repo or skip photo intake.
 
 See [`docs/telegram-agent-redesign.md`](docs/telegram-agent-redesign.md) for the full n8n-based design.
 

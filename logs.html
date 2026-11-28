@@ -112,7 +112,7 @@
           const items = m.items && m.items.length ? m.items : [{ food: '—', portion: '', calories: 0, protein: 0 }];
           return items.map((it, i) => `
             <tr>
-              ${i === 0 ? `<td rowspan="${items.length}" class="meal-cell"><strong>${esc(m.category)}</strong>${m.time ? `<div style="font-size:0.7rem; color:var(--muted); font-weight:600; margin-top:0.1rem;">${esc(m.time)}</div>` : ''}<div class="meal-total">${(m.calories ?? 0).toLocaleString()} kcal · ${m.protein ?? 0} g</div>${m.image ? `<img class="meal-thumb" src="${esc(m.image)}" alt="${esc(m.category)} photo" loading="lazy">` : ''}</td>` : ''}
+              ${i === 0 ? `<td rowspan="${items.length}" class="meal-cell"><strong>${esc(m.category)}</strong>${m.time ? `<div style="font-size:0.7rem; color:var(--muted); font-weight:600; margin-top:0.1rem;">${esc(m.time)}</div>` : ''}<div class="meal-total">${(m.calories ?? 0).toLocaleString()} kcal · ${m.protein ?? 0} g</div>${m.image ? `<img class="meal-thumb" src="${escAttr(m.image)}" alt="${escAttr(m.category)} photo" loading="lazy">` : ''}</td>` : ''}
               <td>${esc(it.food)}</td>
               <td>${esc(it.portion) || '—'}</td>
               <td class="num">${it.calories ? `${it.calories} kcal` : '—'}</td>
@@ -177,6 +177,7 @@
     }
 
     function esc(t) { const d = document.createElement('div'); d.textContent = t ?? ''; return d.innerHTML; }
+    function escAttr(t) { return String(t ?? '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
     function a(v, unit = '') { const n = Number(v); return n > 0 ? `${n}${unit}` : 'Not logged'; }
 
     function initTheme() { const t = localStorage.getItem('theme') || 'light'; document.documentElement.setAttribute('data-theme', t); updateThemeButton(t); }
