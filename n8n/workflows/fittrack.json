@@ -1426,7 +1426,7 @@
           "interval": [
             {
               "field": "cronExpression",
-              "expression": "={{ '*/' + ($env.POLL_SECONDS || 10) + ' * * * * *' }}"
+              "expression": "={{ 60 % ($env.POLL_SECONDS || 10) === 0 ? '*/' + ($env.POLL_SECONDS || 10) + ' * * * * *' : 'invalid POLL_SECONDS: must divide 60' }}"
             }
           ]
         }

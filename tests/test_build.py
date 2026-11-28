@@ -129,6 +129,7 @@ class WorkflowTests(unittest.TestCase):
         self.assertEqual(rule["field"], "cronExpression")
         self.assertIn("POLL_SECONDS", rule["expression"])
         self.assertIn("|| 10", rule["expression"])
+        self.assertIn("60 %", rule["expression"])
 
     def test_poll_meals_are_merged_into_one_write(self):
         self.assertEqual(self.nodes["Merge YAML"]["parameters"]["mode"], "runOnceForAllItems")

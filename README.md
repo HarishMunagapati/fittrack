@@ -59,7 +59,7 @@ docker run ... n8n
 ```
 
 - n8n workflow: `fittrack` (cron meal nudges + Telegram polling listener + LLM vision + GitHub API log writer), exported as JSON in `n8n/workflows/fittrack.json`.
-- Polling, not webhooks: a seconds-based schedule calls Telegram `getUpdates` (offset kept in workflow static data), so it works behind a firewall with no public HTTPS URL. Set `POLL_SECONDS` (1–59, default 10) to trade latency for load; the trigger expression is evaluated when the workflow is published, so re-publish after changing it. At 10 s that is ~8,640 executions/day, so keep `EXECUTIONS_DATA_SAVE_ON_SUCCESS=none` and `EXECUTIONS_DATA_PRUNE=true` with a short `EXECUTIONS_DATA_MAX_AGE` (hours) if the executions table grows too fast.
+- Polling, not webhooks: a seconds-based schedule calls Telegram `getUpdates` (offset kept in workflow static data), so it works behind a firewall with no public HTTPS URL. Set `POLL_SECONDS` (default 10) to trade latency for load; it must divide 60 evenly (`1, 2, 3, 4, 5, 6, 10, 12, 15, 20, 30`) so the interval has no short gap at the minute boundary — any other value fails at publish with "Invalid cron expression". The trigger expression is evaluated when the workflow is published, so re-publish after changing it. At 10 s that is ~8,640 executions/day, so keep `EXECUTIONS_DATA_SAVE_ON_SUCCESS=none` and `EXECUTIONS_DATA_PRUNE=true` with a short `EXECUTIONS_DATA_MAX_AGE` (hours) if the executions table grows too fast.
 - Log writing is serverless: n8n fetches `logs/YYYY-MM-DD.yaml` from GitHub, appends the meal, and commits/pushes through the GitHub API. No host webhook or local git.
 - Every meal from one poll is merged into a **single commit**, so two meals logged in the same minute cannot overwrite each other. A failed write is retried with the same snapshot, and a create that timed out after succeeding falls back to an edit, so it cannot duplicate the meal.
 - Each meal entry stores a `time` (auto, or typed as a `HH:mm | Name | Cals | Prot` prefix).
@@ -67,7 +67,7 @@ docker run ... n8n
 - Send a photo any time: the category is inferred from the clock (Breakfast before 11:00, Lunch before 15:00, Dinner before 21:00, else Snack). Correct it at the confirmation with `No | Category | Name | Cals | Prot`.
 - `/today` returns today's meal count, calories, and protein. `/undo` removes the last meal from today's log (one per `/undo`, including several in one poll) and deletes its photo.
 - Water reminders fire at 11:00, 15:00, and 20:00 in the workflow timezone.
-- Env vars (n8n **Settings → Variables** or environment): `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, `GITHUB_OWNER`, `GITHUB_REPO`, `GITHUB_PAT`, `FREELLMAPI_URL`, `LLM_MODEL`, `POLL_SECONDS` (optional, 1–59, default 10).
+- Env vars (n8n **Settings → Variables** or environment): `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, `GITHUB_OWNER`, `GITHUB_REPO`, `GITHUB_PAT`, `FREELLMAPI_URL`, `LLM_MODEL`, `POLL_SECONDS` (optional, a divisor of 60, default 10).
 - Credentials: bind a Telegram API credential to the Telegram nodes and a GitHub API credential to the GitHub nodes.
 - Set the n8n instance/workflow timezone (`GENERIC_TIMEZONE` or workflow settings) to your local zone. `$now` decides both the log date and the meal time.
 - Run one production execution at a time (`N8N_CONCURRENCY_PRODUCTION_LIMIT=1`; in queue mode, one worker or the limit on every worker) so the poll and the hourly photo sweep never overlap. Overlapping polls can process the same Telegram update, and the later write can overwrite the earlier meal.
