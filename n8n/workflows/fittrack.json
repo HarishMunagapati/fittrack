@@ -552,7 +552,7 @@
     },
     {
       "parameters": {
-        "jsCode": "const text = $json.message.text || ''; const parts = text.split('|').map(s => s.trim()); if (parts[0] === 'Yes') return $json; return { items: [parts[1]], calories: [parseInt(parts[2]) || 0], protein: [parseInt(parts[3]) || 0] };"
+        "jsCode": "\nconst text = $json.message.text || ''; \nconst parts = text.split('|').map(s => s.trim()); \nif (parts[0] === 'Yes') return $json; \n\nlet time = $now.format('HH:mm');\nlet startIndex = 0;\n\n// Check if first part looks like a time (e.g. 12:30 or 08:00)\nif (/^\\d{1,2}:\\d{2}$/.test(parts[0])) {\n    time = parts[0];\n    startIndex = 1;\n}\n\nreturn { \n    time: time,\n    items: [parts[startIndex]], \n    calories: [parseInt(parts[startIndex + 1]) || 0], \n    protein: [parseInt(parts[startIndex + 2]) || 0] \n};\n"
       },
       "id": "finalize_data",
       "name": "Finalize Data",
@@ -591,7 +591,7 @@
     },
     {
       "parameters": {
-        "jsCode": "\nconst todayStr = $now.format('YYYY-MM-DD');\nconst category = $('Set Context').first().json.category || 'Breakfast';\nconst items = Array.isArray($json.items) ? $json.items.join(', ') : ($json.items || '');\nconst calories = Array.isArray($json.calories) ? $json.calories[0] : ($json.calories || 0);\nconst protein = Array.isArray($json.protein) ? $json.protein[0] : ($json.protein || 0);\n\nconst newMealYaml = `  - category: ${category}\\n    items: [${items}]\\n    portion: [1 serving]\\n    calories: [${calories}]\\n    protein: [${protein}]\\n`;\n\nlet oldContent = '';\nlet sha = undefined;\n\nif ($json && $json.content) {\n    oldContent = Buffer.from($json.content, 'base64').toString('utf-8');\n    sha = $json.sha;\n}\n\nlet updatedYaml = '';\n\nif (oldContent && oldContent.includes('meals:')) {\n    updatedYaml = oldContent.replace('meals:', 'meals:\\n' + newMealYaml);\n} else {\n    // Brand new daily file template\n    updatedYaml = `# Daily Log for ${todayStr}\\ndate: ${todayStr}\\ncalories: 0\\nprotein: 0\\nmeals:\\n${newMealYaml}`;\n}\n\nreturn {\n    newContent: Buffer.from(updatedYaml).toString('base64'),\n    sha: sha\n};\n"
+        "jsCode": "\nconst todayStr = $now.format('YYYY-MM-DD');\nconst category = $('Set Context').first().json.category || 'Breakfast';\nconst mealTime = $json.time || $now.format('HH:mm');\nconst items = Array.isArray($json.items) ? $json.items.join(', ') : ($json.items || '');\nconst calories = Array.isArray($json.calories) ? $json.calories[0] : ($json.calories || 0);\nconst protein = Array.isArray($json.protein) ? $json.protein[0] : ($json.protein || 0);\n\nconst newMealYaml = `  - category: ${category}\\n    time: ${mealTime}\\n    items: [${items}]\\n    portion: [1 serving]\\n    calories: [${calories}]\\n    protein: [${protein}]\\n`;\n\nlet oldContent = '';\nlet sha = undefined;\n\nif ($json && $json.content) {\n    oldContent = Buffer.from($json.content, 'base64').toString('utf-8');\n    sha = $json.sha;\n}\n\nlet updatedYaml = '';\n\nif (oldContent && oldContent.includes('meals:')) {\n    updatedYaml = oldContent.replace('meals:', 'meals:\\n' + newMealYaml);\n} else {\n    updatedYaml = `# Daily Log for ${todayStr}\\ndate: ${todayStr}\\ncalories: 0\\nprotein: 0\\nmeals:\\n${newMealYaml}`;\n}\n\nreturn {\n    newContent: Buffer.from(updatedYaml).toString('base64'),\n    sha: sha\n};\n"
       },
       "id": "merge_yaml_code",
       "name": "Merge YAML",
