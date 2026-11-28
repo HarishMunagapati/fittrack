@@ -660,6 +660,67 @@
           "id": "github-cred-id"
         }
       }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "string": [
+            {
+              "value1": "={{ $json.message.text }}",
+              "value2": "/menu"
+            }
+          ]
+        }
+      },
+      "id": "route_menu",
+      "name": "Route Menu",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [
+        320,
+        650
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $json.message.chat.id }}",
+        "text": "\ud83c\udf7d\ufe0f *Main Menu - What would you like to log?*",
+        "replyMarkup": "keyboard",
+        "keyboard": {
+          "keyboard": [
+            [
+              {
+                "text": "Log Breakfast"
+              },
+              {
+                "text": "Log Lunch"
+              }
+            ],
+            [
+              {
+                "text": "Log Dinner"
+              },
+              {
+                "text": "Log Snack"
+              }
+            ]
+          ],
+          "resize_keyboard": true
+        }
+      },
+      "id": "send_menu",
+      "name": "Send Menu",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.1,
+      "position": [
+        540,
+        650
+      ],
+      "credentials": {
+        "telegramApi": {
+          "id": "telegram-api-credential"
+        }
+      }
     }
   ],
   "connections": {
@@ -817,6 +878,13 @@
         [
           {
             "node": "Route Dinner",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Route Menu",
             "type": "main",
             "index": 0
           }
@@ -989,6 +1057,17 @@
         [
           {
             "node": "Update GitHub File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route Menu": {
+      "main": [
+        [
+          {
+            "node": "Send Menu",
             "type": "main",
             "index": 0
           }
