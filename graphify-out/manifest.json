@@ -18,8 +18,8 @@
     "semantic_hash": ""
   },
   "data.json": {
-    "mtime": 1795789453.1465936,
-    "seen": 1795789457.9039612,
+    "mtime": 1795829434.747349,
+    "seen": 1795831276.2642236,
     "ast_hash": "4947bb38b4c7d6fcd641c96189660e57",
     "semantic_hash": ""
   },
@@ -54,9 +54,9 @@
     "semantic_hash": ""
   },
   "docs/telegram-agent-redesign.md": {
-    "mtime": 1795789711.0053744,
-    "seen": 1795789730.7548456,
-    "ast_hash": "7ad56472147eb455c06aaae645d4acc5",
+    "mtime": 1795796460.7413921,
+    "seen": 1795796465.736775,
+    "ast_hash": "a1a875883588faa37d5aa2e76f5dd719",
     "semantic_hash": ""
   },
   "docs/ui-review.md": {
@@ -66,8 +66,8 @@
     "semantic_hash": ""
   },
   "profile.json": {
-    "mtime": 1795789453.1468203,
-    "seen": 1795789457.90399,
+    "mtime": 1795829434.7475417,
+    "seen": 1795831276.2642288,
     "ast_hash": "08bcf8c7e8aba3795a6acead330d7b27",
     "semantic_hash": ""
   },
@@ -84,15 +84,21 @@
     "semantic_hash": ""
   },
   "n8n/workflows/fittrack.json": {
-    "mtime": 1795787951.8250973,
-    "seen": 1795788026.2897165,
-    "ast_hash": "b09fa157c7b0e11a2158505a534d5752",
+    "mtime": 1795832209.7030473,
+    "seen": 1795832211.7601395,
+    "ast_hash": "64e3fa52a93764e9c124280615be6b27",
     "semantic_hash": ""
   },
   "tests/test_build.py": {
     "mtime": 1795789446.2447207,
     "seen": 1795789457.9039943,
     "ast_hash": "612aad3fa2d7871278e4aeaeba38c37e",
+    "semantic_hash": ""
+  },
+  "update_env.py": {
+    "mtime": 1795831695.5929513,
+    "seen": 1795831778.100699,
+    "ast_hash": "1e1d9b1f8239c4340bb56c1d3e8afd73",
     "semantic_hash": ""
   }
 }
