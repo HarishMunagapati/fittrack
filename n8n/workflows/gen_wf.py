@@ -133,10 +133,8 @@ const out = [];
 let maxId = 0;
 for (const u of res.result) {
   if (u.update_id > maxId) maxId = u.update_id;
-  if (u.message) out.push({ json: { message: u.message } });
+  if (u.message) out.push({ json: { message: u.message, updateId: u.update_id } });
 }
-const sd = $getWorkflowStaticData('global');
-if (maxId > 0) sd.lastUpdateId = maxId;
 return out;
 """}, [500, 800])
 auth = N("check_authorized_user", "Authorized User?", "n8n-nodes-base.if", 1,
