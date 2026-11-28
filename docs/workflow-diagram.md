@@ -13,7 +13,7 @@ Triggers: `Cron Breakfast`, `Cron Lunch`, `Cron Dinner`, `Water Reminder`, `Set 
 
 ```mermaid
 flowchart LR
-  poll["Poll Telegram<br/>every 10 s"] --> auth{"Authorized?"}
+  poll["Poll Telegram<br/>every POLL_SECONDS s"] --> auth{"Authorized?"}
   auth -->|no| deny["Unauthorized reply"]
   auth -->|yes| route{"Interpret Message"}
 

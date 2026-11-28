@@ -124,9 +124,11 @@ class WorkflowTests(unittest.TestCase):
     def _targets(self, name, out=0):
         return [c["node"] for c in self.wf["connections"].get(name, {}).get("main", [[]])[out]]
 
-    def test_poll_runs_every_ten_seconds(self):
+    def test_poll_interval_is_configurable(self):
         rule = self.nodes["Poll Telegram Schedule"]["parameters"]["rule"]["interval"][0]
-        self.assertEqual(rule, {"field": "seconds", "secondsInterval": 10})
+        self.assertEqual(rule["field"], "cronExpression")
+        self.assertIn("POLL_SECONDS", rule["expression"])
+        self.assertIn("|| 10", rule["expression"])
 
     def test_poll_meals_are_merged_into_one_write(self):
         self.assertEqual(self.nodes["Merge YAML"]["parameters"]["mode"], "runOnceForAllItems")

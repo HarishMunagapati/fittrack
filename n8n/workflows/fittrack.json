@@ -1425,8 +1425,8 @@
         "rule": {
           "interval": [
             {
-              "field": "seconds",
-              "secondsInterval": 10
+              "field": "cronExpression",
+              "expression": "={{ '*/' + ($env.POLL_SECONDS || 10) + ' * * * * *' }}"
             }
           ]
         }
