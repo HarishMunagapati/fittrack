@@ -3,28 +3,26 @@
   "nodes": [
     {
       "parameters": {
-        "assignments": {
-          "assignments": [
-            {
-              "id": "c1",
-              "name": "chatId",
-              "value": "REPLACE_WITH_YOUR_CHAT_ID",
-              "type": "string"
-            },
-            {
-              "id": "c2",
-              "name": "freellmapiUrl",
-              "value": "https://api.freellmapi.com/v1/chat/completions",
-              "type": "string"
-            },
-            {
-              "id": "c3",
-              "name": "logWriterUrl",
-              "value": "http://localhost:5000",
-              "type": "string"
-            }
-          ]
-        },
+        "assignments": [
+          {
+            "id": "c1",
+            "name": "chatId",
+            "value": "REPLACE_WITH_YOUR_CHAT_ID",
+            "type": "string"
+          },
+          {
+            "id": "c2",
+            "name": "freellmapiUrl",
+            "value": "https://api.freellmapi.com/v1/chat/completions",
+            "type": "string"
+          },
+          {
+            "id": "c3",
+            "name": "logWriterUrl",
+            "value": "http://localhost:5000",
+            "type": "string"
+          }
+        ],
         "options": {}
       },
       "id": "config_node",
