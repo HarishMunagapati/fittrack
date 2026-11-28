@@ -336,7 +336,8 @@
       "parameters": {
         "updates": [
           "message"
-        ]
+        ],
+        "updateMethod": "polling"
       },
       "id": "tg_trigger",
       "name": "Telegram Trigger",
