@@ -113,6 +113,96 @@ class BuildTests(unittest.TestCase):
         self.assertEqual(entry["calories"], 1800)
         self.assertEqual(entry["protein"], 120)
 
+    def _parse_meal(self, fields):
+        return self._parse(
+            "2026-11-27.yaml",
+            "date: 2026-11-27\nmeals:\n  - category: Breakfast\n    items: [Oats]\n" + fields,
+        )
+
+    def test_legacy_meal_omits_id(self):
+        entry, errors = self._parse_meal("")
+        self.assertFalse(errors)
+        self.assertNotIn("id", entry["meals"][0])
+
+    def test_meal_id_preserved_and_trimmed(self):
+        entry, errors = self._parse_meal("    id: ' meal_1 '\n")
+        self.assertFalse(errors)
+        self.assertEqual(entry["meals"][0]["id"], "meal_1")
+
+    def test_empty_and_whitespace_meal_ids_report_error(self):
+        for value in ("''", "'   '", "null"):
+            with self.subTest(value=value):
+                entry, errors = self._parse_meal(f"    id: {value}\n")
+                self.assertIn("2026-11-27 meal 1 (Breakfast): id must be a non-empty string", errors)
+                self.assertNotIn("id", entry["meals"][0])
+
+    def test_invalid_meal_id_types_report_error(self):
+        for value in ("123", "true", "[meal_1]"):
+            with self.subTest(value=value):
+                _, errors = self._parse_meal(f"    id: {value}\n")
+                self.assertIn("2026-11-27 meal 1 (Breakfast): id must be a non-empty string", errors)
+
+    def test_duplicate_meal_ids_report_error(self):
+        _, errors = self._parse(
+            "2026-11-27.yaml",
+            "date: 2026-11-27\nmeals:\n  - id: m1\n    category: Breakfast\n    items: [Oats]\n  - id: m1\n    category: Lunch\n    items: [Chicken]\n",
+        )
+        self.assertIn("2026-11-27 meal 2 (Lunch): duplicate meal id: m1", errors)
+
+    def test_mismatched_and_empty_arrays_report_errors(self):
+        for key, value in (("portion", "[1 cup, 2 cups]"), ("portion", "[]"), ("calories", "[]"), ("protein", "[]")):
+            with self.subTest(key=key, value=value):
+                _, errors = self._parse_meal(f"    {key}: {value}\n")
+                self.assertIn(f"2026-11-27 meal 1 (Breakfast): mismatched {key} length", errors)
+
+    def test_omitted_arrays_use_legacy_defaults(self):
+        entry, errors = self._parse_meal("")
+        self.assertFalse(errors)
+        self.assertEqual(entry["meals"][0]["items"], [{"food": "Oats", "portion": "", "calories": 0, "protein": 0}])
+
+    def test_empty_meals_and_food_arrays_work(self):
+        entry, errors = self._parse_meal("    items: []\n    portion: []\n    calories: []\n    protein: []\n")
+        self.assertFalse(errors)
+        self.assertEqual(entry["meals"][0]["items"], [])
+        entry, errors = self._parse("2026-11-27.yaml", "date: 2026-11-27\nmeals: []\n")
+        self.assertFalse(errors)
+        self.assertEqual(entry["meals"], [])
+
+    def test_non_list_meals_reports_error(self):
+        _, errors = self._parse("2026-11-27.yaml", "date: 2026-11-27\nmeals: Breakfast\n")
+        self.assertIn("2026-11-27: meals must be a list", errors)
+
+    def test_invalid_nutrition_reports_error(self):
+        for key in ("calories", "protein"):
+            for value in ("-1", "1.5", "true"):
+                with self.subTest(key=key, value=value):
+                    _, errors = self._parse_meal(f"    {key}: [{value}]\n")
+                    self.assertIn(f"2026-11-27 meal 1 (Breakfast): {key}[0] must be a non-negative integer", errors)
+
+    def test_multiple_meals_totals_and_workout(self):
+        entry, errors = self._parse(
+            "2026-11-27.yaml",
+            "date: 2026-11-27\nmeals:\n"
+            "  - id: m1\n    category: Breakfast\n    items: [Oats]\n    calories: [300]\n    protein: [10]\n"
+            "  - category: Lunch\n    items: [Rice]\n    calories: [200]\n    protein: [5]\n"
+            "activities:\n  - metric: Distance\n    achieved: 2 km\n"
+            "workouts:\n  - exercise: Running\n    calories: 100\n",
+        )
+        self.assertFalse(errors)
+        self.assertEqual((entry["calories"], entry["protein"], entry["netCalories"]), (500, 15, 400))
+        self.assertEqual(entry["activities"][0]["metric"], "Distance")
+        self.assertEqual(entry["workouts"][0]["exercise"], "Running")
+
+    def test_multiple_images_preserved(self):
+        entry, errors = self._parse_meal("    image: img1.jpg|img2.jpg\n")
+        self.assertFalse(errors)
+        self.assertEqual(entry["meals"][0]["images"], ["img1.jpg", "img2.jpg"])
+        self.assertEqual(entry["meals"][0]["image"], "img1.jpg")
+
+    def test_invalid_meal_structure_reports_error(self):
+        _, errors = self._parse("2026-11-27.yaml", "date: 2026-11-27\nmeals:\n  - Not a dict\n")
+        self.assertIn("2026-11-27 meal 1: meal must be a mapping", errors)
+
 
 class WorkflowTests(unittest.TestCase):
     @classmethod

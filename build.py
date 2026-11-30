@@ -4,7 +4,10 @@ import glob
 import json
 import os
 import re
+import shutil
+import stat
 import sys
+import tempfile
 
 import yaml
 
@@ -32,19 +35,6 @@ def number(value, name, kind, minimum, errors, default=0):
     return n
 
 
-def int_or_zero(value):
-    try:
-        return int(value)
-    except (TypeError, ValueError):
-        return 0
-
-
-def as_list(value):
-    if isinstance(value, list):
-        return value
-    return [value] if value else []
-
-
 def meal_time(value):
     """Normalize a meal time to 'HH:MM'. YAML reads '12:00' as sexagesimal int 720."""
     if value is None or value == "" or isinstance(value, bool):
@@ -54,17 +44,51 @@ def meal_time(value):
     return str(value)
 
 
-def meal_items(meal):
-    foods = as_list(meal.get("items"))
-    portions = as_list(meal.get("portion"))
-    calories = as_list(meal.get("calories"))
-    protein = as_list(meal.get("protein"))
+def meal_items(meal, errors):
+    fields = {}
+    for key in ("items", "portion", "calories", "protein"):
+        if key not in meal:
+            fields[key] = []
+            continue
+        value = meal[key]
+        if isinstance(value, list):
+            fields[key] = value
+        elif isinstance(value, (str, int, float, bool)):
+            fields[key] = [value]
+        else:
+            errors.append(f"{key} must be a list or scalar")
+            fields[key] = []
+
+    foods = fields["items"]
+    for key in ("portion", "calories", "protein"):
+        if key in meal and len(fields[key]) != len(foods):
+            errors.append(f"mismatched {key} length")
+    for key in ("calories", "protein"):
+        values = []
+        for i, value in enumerate(fields[key]):
+            try:
+                if isinstance(value, bool) or value is None:
+                    raise ValueError
+                n = int(value)
+                if not isinstance(value, str) and value != n:
+                    raise ValueError
+                if n < 0:
+                    raise ValueError
+                values.append(n)
+            except (TypeError, ValueError, OverflowError):
+                errors.append(f"{key}[{i}] must be a non-negative integer")
+                values.append(0)
+        fields[key] = values
+
+    def nutrition(key, i):
+        return fields[key][i] if i < len(fields[key]) else 0
+
     return [
         {
             "food": str(food),
-            "portion": str(portions[i]) if i < len(portions) else "",
-            "calories": int_or_zero(calories[i]) if i < len(calories) else 0,
-            "protein": int_or_zero(protein[i]) if i < len(protein) else 0,
+            "portion": str(fields["portion"][i]) if i < len(fields["portion"]) else "",
+            "calories": nutrition("calories", i),
+            "protein": nutrition("protein", i),
         }
         for i, food in enumerate(foods)
     ]
@@ -94,15 +118,41 @@ def parse(path):
         errors.append(f"filename must be {date}.yaml")
 
     meals = []
-    for meal in doc.get("meals") or []:
-        if not isinstance(meal, dict) or not meal.get("category"):
-            errors.append("each meal needs a category")
+    meal_ids = set()
+    # Missing nutrition defaults to zero; explicit empty arrays must match food items.
+    meals_raw = doc.get("meals", [])
+    if not isinstance(meals_raw, list):
+        errors.append(f"{date}: meals must be a list")
+        meals_raw = []
+
+    for index, meal in enumerate(meals_raw or [], 1):
+        label = f"{date} meal {index}"
+        if not isinstance(meal, dict):
+            errors.append(f"{label}: meal must be a mapping")
             continue
-        items = meal_items(meal)
+        if not isinstance(meal.get("category"), str) or not meal["category"].strip():
+            errors.append(f"{label}: each meal needs a category")
+            continue
+        label += f" ({meal['category']})"
+
+        m_id = meal.get("id")
+        if "id" in meal:
+            if not isinstance(m_id, str) or not m_id.strip():
+                errors.append(f"{label}: id must be a non-empty string")
+                m_id = None
+            else:
+                m_id = m_id.strip()
+                if m_id in meal_ids:
+                    errors.append(f"{label}: duplicate meal id: {m_id}")
+                meal_ids.add(m_id)
+
+        meal_errors = []
+        items = meal_items(meal, meal_errors)
+        errors.extend(f"{label}: {error}" for error in meal_errors)
         # Handle pipe-delimited images for multiple photos per meal.
         rawImage = meal.get("image") or ""
         images = [i.strip() for i in str(rawImage).split('|') if i.strip()]
-        meals.append({
+        m_data = {
             "category": str(meal["category"]),
             "time": meal_time(meal.get("time")),
             "image": images[0] if images else "",
@@ -110,7 +160,10 @@ def parse(path):
             "items": items,
             "calories": sum(i["calories"] for i in items),
             "protein": sum(i["protein"] for i in items),
-        })
+        }
+        if m_id:
+            m_data["id"] = m_id
+        meals.append(m_data)
 
     # When meals exist, their item sums are the truth. Top-level totals are only a
     # fallback for days logged without a meals list, so appended meals never go stale.
@@ -219,6 +272,54 @@ def compute_profile(p, weight):
     }
 
 
+def write_outputs(entries, profile):
+    outputs = [("data.json", entries), ("profile.json", profile)]
+    temps = {}
+    try:
+        for path, value in outputs:
+            fd, temp = tempfile.mkstemp(prefix=f".{path}.", suffix=".tmp", dir=".")
+            temps[path] = temp
+            with os.fdopen(fd, "w", encoding="utf-8") as f:
+                json.dump(value, f, indent=2)
+                f.write("\n")
+
+        # Keep recoverable backups until both replacements have succeeded.
+        backup_dir = tempfile.mkdtemp(prefix=".build-backup-", dir=".")
+        keep_backup = False
+        try:
+            for path, _ in outputs:
+                if os.path.exists(path):
+                    mode = stat.S_IMODE(os.stat(path).st_mode)
+                    shutil.copy2(path, os.path.join(backup_dir, path))
+                    os.chmod(temps[path], mode)
+            replaced = []
+            try:
+                for path, _ in outputs:
+                    os.replace(temps[path], path)
+                    replaced.append(path)
+            except Exception:
+                try:
+                    for path in reversed(replaced):
+                        backup = os.path.join(backup_dir, path)
+                        if os.path.exists(backup):
+                            os.replace(backup, path)
+                        else:
+                            os.unlink(path)
+                except Exception:
+                    keep_backup = True
+                    raise
+                raise
+        finally:
+            if not keep_backup:
+                shutil.rmtree(backup_dir, ignore_errors=True)
+    finally:
+        for temp in temps.values():
+            try:
+                os.unlink(temp)
+            except FileNotFoundError:
+                pass
+
+
 def main():
     paths = sorted(glob.glob("logs/*.yaml"))
     if not paths:
@@ -260,12 +361,7 @@ def main():
         e["waterTarget"] = e["waterTarget"] or profile.get("water_target") or 0
         e["stepsGoal"] = e["stepsGoal"] or 0
 
-    with open("data.json", "w", encoding="utf-8") as f:
-        json.dump(entries, f, indent=2)
-        f.write("\n")
-    with open("profile.json", "w", encoding="utf-8") as f:
-        json.dump(profile, f, indent=2)
-        f.write("\n")
+    write_outputs(entries, profile)
 
     print(f"Built data.json from {len(entries)} log(s).")
     return 0

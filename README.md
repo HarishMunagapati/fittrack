@@ -108,10 +108,12 @@ See [`docs/telegram-agent-redesign.md`](docs/telegram-agent-redesign.md) for the
 | `waist` | cm | `0` (not logged) |
 | `sleep_hours` | hours | `0` (not logged) |
 | `resting_hr` | bpm | `0` (not logged) |
-| `meals` | list of `{category, items[{food, portion, calories, protein}], calories, protein}` | `[]` |
+| `meals` | list of meals with `category`, `items`, `portion`, `calories`, `protein` and optional `id` | `[]` |
 | `activities` | list of `{metric, achieved, target, details}` | generated Steps row |
 | `workouts` | list of `{exercise, duration, intensity, calories}` | `[]` |
 | `notes` | text | `""` |
+
+Meal IDs must be unique non-empty strings within a day; legacy meals without IDs are unchanged. For food items, an omitted `portion` defaults to an empty string and omitted `calories` or `protein` default to zero. Scalar and parallel-array forms remain supported. Once present, an array must match the food-item count, including explicitly empty arrays when foods exist. Nutrition entries must be non-negative integers, not booleans.
 
 Edit `profile.yaml` to change the computed targets:
 

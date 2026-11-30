@@ -12,21 +12,21 @@
     "semantic_hash": ""
   },
   "index.html": {
-    "mtime": 1795782756.030359,
-    "seen": 1795783048.6180303,
-    "ast_hash": "c722a766e232ae52a516533405a625a3",
+    "mtime": 1796048947.3216712,
+    "seen": 1796048980.4715273,
+    "ast_hash": "31d28c53dcdb2ef1b9834778dc371e7e",
     "semantic_hash": ""
   },
   "data.json": {
-    "mtime": 1795854409.516847,
-    "seen": 1795854421.4979901,
-    "ast_hash": "ac9bfae6f027ec8a0fe8b07f8cad356a",
+    "mtime": 1796049110.7089097,
+    "seen": 1796049190.1795342,
+    "ast_hash": "c97d7de28a306db69be4d42a4c301374",
     "semantic_hash": ""
   },
   "logs.html": {
-    "mtime": 1795850475.8844967,
-    "seen": 1795850503.2022214,
-    "ast_hash": "a8c2ec9d06b189b9c58ec7e46ba816a8",
+    "mtime": 1796048947.3216712,
+    "seen": 1796048980.4715285,
+    "ast_hash": "6d14c8bf6ca2de66e4284a01d028e5e4",
     "semantic_hash": ""
   },
   ".github/workflows/deploy.yml": {
@@ -36,15 +36,15 @@
     "semantic_hash": ""
   },
   "README.md": {
-    "mtime": 1795854402.9737566,
-    "seen": 1795854421.4980059,
-    "ast_hash": "5d8ef7db1922321a64dc9f22dc18d9cb",
+    "mtime": 1796049041.467961,
+    "seen": 1796049190.1795728,
+    "ast_hash": "3211f32cb03c19ce829a0eb1fb39ba8a",
     "semantic_hash": ""
   },
   "build.py": {
-    "mtime": 1795850466.3103642,
-    "seen": 1795850503.202178,
-    "ast_hash": "a2a4c0c568c0f5e556ae1a23a903024b",
+    "mtime": 1796049132.9302142,
+    "seen": 1796049190.17953,
+    "ast_hash": "5136dd21bdada13c285851e83219ab07",
     "semantic_hash": ""
   },
   "logs/2026-11-27.yaml": {
@@ -66,8 +66,8 @@
     "semantic_hash": ""
   },
   "profile.json": {
-    "mtime": 1795854409.5172935,
-    "seen": 1795854421.497997,
+    "mtime": 1796049110.710268,
+    "seen": 1796049190.1795526,
     "ast_hash": "08bcf8c7e8aba3795a6acead330d7b27",
     "semantic_hash": ""
   },
@@ -84,15 +84,15 @@
     "semantic_hash": ""
   },
   "n8n/workflows/fittrack.json": {
-    "mtime": 1795861637.114528,
-    "seen": 1795861704.5916276,
-    "ast_hash": "d92a362b272b177c7029693983588866",
+    "mtime": 1795902272.3553748,
+    "seen": 1796048980.4715104,
+    "ast_hash": "fba76e6301d0c9cc0d170a95f6f488f5",
     "semantic_hash": ""
   },
   "tests/test_build.py": {
-    "mtime": 1795854395.834658,
-    "seen": 1795854421.4980016,
-    "ast_hash": "39c96abf3f1005a1491e61902acecc84",
+    "mtime": 1796049186.2349446,
+    "seen": 1796049190.1795642,
+    "ast_hash": "1ec7c6f68b2afabf747e5b99d06a8355",
     "semantic_hash": ""
   },
   "update_env.py": {
@@ -108,15 +108,27 @@
     "semantic_hash": ""
   },
   "docs/workflow-diagram.md": {
-    "mtime": 1795861637.1415284,
-    "seen": 1795861704.591643,
+    "mtime": 1795902272.3833752,
+    "seen": 1796048980.4715261,
     "ast_hash": "cdcb58ea445bd501c54a394c3f4b5c00",
     "semantic_hash": ""
   },
   "n8n/workflows/gen_wf.py": {
-    "mtime": 1795861616.745248,
-    "seen": 1795861704.5916293,
-    "ast_hash": "7bb134bd0a73fe801c5df29c1e6ddb52",
+    "mtime": 1795901494.8446908,
+    "seen": 1796048980.4715118,
+    "ast_hash": "b9eea786e349daf47af2b4b2a060b7d8",
+    "semantic_hash": ""
+  },
+  "logs/2026-11-29.yaml": {
+    "mtime": 1795893245.6733549,
+    "seen": 1796048980.4715066,
+    "ast_hash": "c1050bc7bcaa3c1292e37d5789d63f22",
+    "semantic_hash": ""
+  },
+  "tests/test_atomic_build.py": {
+    "mtime": 1796048974.9340494,
+    "seen": 1796048980.4715168,
+    "ast_hash": "177f62fd0ab0fe41d849f5ad2938c173",
     "semantic_hash": ""
   }
 }
