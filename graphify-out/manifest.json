@@ -18,9 +18,9 @@
     "semantic_hash": ""
   },
   "data.json": {
-    "mtime": 1796049110.7089097,
-    "seen": 1796049190.1795342,
-    "ast_hash": "c97d7de28a306db69be4d42a4c301374",
+    "mtime": 1796050363.3034306,
+    "seen": 1796050377.3579707,
+    "ast_hash": "d649f5e4413854c2d63eb22b3af0baf2",
     "semantic_hash": ""
   },
   "logs.html": {
@@ -66,8 +66,8 @@
     "semantic_hash": ""
   },
   "profile.json": {
-    "mtime": 1796049110.710268,
-    "seen": 1796049190.1795526,
+    "mtime": 1796050363.3035915,
+    "seen": 1796050377.3579824,
     "ast_hash": "08bcf8c7e8aba3795a6acead330d7b27",
     "semantic_hash": ""
   },
@@ -129,6 +129,12 @@
     "mtime": 1796048974.9340494,
     "seen": 1796048980.4715168,
     "ast_hash": "177f62fd0ab0fe41d849f5ad2938c173",
+    "semantic_hash": ""
+  },
+  "logs/2026-11-28.yaml": {
+    "mtime": 1796050361.0080569,
+    "seen": 1796050377.3579748,
+    "ast_hash": "4002d74463b842595a8b4445438d14db",
     "semantic_hash": ""
   }
 }

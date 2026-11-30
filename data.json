@@ -50,6 +50,39 @@
     "netCalories": 200
   },
   {
+    "date": "2026-11-28",
+    "weight": 0.0,
+    "calories": 0,
+    "caloriesTarget": 2000,
+    "protein": 0,
+    "proteinTarget": 140,
+    "carbs": 0,
+    "carbsTarget": 358,
+    "fat": 0,
+    "fatTarget": 73,
+    "water": 0.0,
+    "waterTarget": 2.6,
+    "steps": 0,
+    "stepsGoal": 10000,
+    "bodyFat": 0.0,
+    "waist": 0.0,
+    "sleepHours": 0.0,
+    "restingHr": 0,
+    "activities": [
+      {
+        "metric": "Steps",
+        "achieved": "0",
+        "target": "10,000",
+        "details": ""
+      }
+    ],
+    "meals": [],
+    "workouts": [],
+    "notes": "",
+    "workoutCalories": 0,
+    "netCalories": 0
+  },
+  {
     "date": "2026-11-27",
     "weight": 74.0,
     "calories": 1760,

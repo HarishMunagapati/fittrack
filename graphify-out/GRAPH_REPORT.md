@@ -1,17 +1,17 @@
 # Graph Report - site-hfitness  (2026-11-30)
 
 ## Corpus Check
-- 19 files · ~27,397 words
+- 20 files · ~27,503 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 4 file(s) not represented in the graph (top: (none) 2, .example 1, .css 1)
 
 ## Summary
-- 275 nodes · 408 edges · 14 communities (10 shown, 4 thin omitted)
+- 296 nodes · 428 edges · 15 communities (11 shown, 4 thin omitted)
 - Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 5 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `eb83a53e`
+- Built from commit: `ca8c831f`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -29,6 +29,7 @@
 - 2026-11-29.yaml
 - BuildTests
 - AtomicBuildTests
+- 2026-11-28.yaml
 
 ## God Nodes (most connected - your core abstractions)
 1. `BuildTests` - 29 edges
@@ -36,11 +37,11 @@
 3. `write_outputs()` - 12 edges
 4. `renderAll()` - 12 edges
 5. `AtomicBuildTests` - 11 edges
-6. `parse()` - 8 edges
-7. `WorkflowTests` - 8 edges
-8. `renderAdherenceChart()` - 8 edges
-9. `renderMultiChart()` - 8 edges
-10. `setText()` - 8 edges
+6. `WorkflowTests` - 8 edges
+7. `renderAdherenceChart()` - 8 edges
+8. `renderMultiChart()` - 8 edges
+9. `setText()` - 8 edges
+10. `parse()` - 8 edges
 
 ## Surprising Connections (you probably didn't know these)
 - `main()` --calls--> `write_outputs()`  [EXTRACTED]
@@ -51,7 +52,7 @@
 ## Import Cycles
 - None detected.
 
-## Communities (14 total, 4 thin omitted)
+## Communities (15 total, 4 thin omitted)
 
 ### Community 0 - "Telegram Daily Check-In Agent — Redesign Document"
 Cohesion: 0.06
@@ -93,6 +94,10 @@ Nodes (26): activities, body_fat, calories, calories_target, carbs, date, fat, m
 Cohesion: 0.24
 Nodes (3): write_outputs(), AtomicBuildTests, fail_second_replace()
 
+### Community 14 - "2026-11-28.yaml"
+Cohesion: 0.10
+Nodes (20): activities, body_fat, calories, calories_target, carbs, date, fat, meals (+12 more)
+
 ## Knowledge Gaps
 - **4 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
@@ -100,15 +105,15 @@ Nodes (3): write_outputs(), AtomicBuildTests, fail_second_replace()
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `BuildTests` connect `BuildTests` to `test_build.py`?**
-  _High betweenness centrality (0.044) - this node is a cross-community bridge._
+  _High betweenness centrality (0.038) - this node is a cross-community bridge._
 - **Should `Telegram Daily Check-In Agent — Redesign Document` be split into smaller, more focused modules?**
   _Cohesion score 0.06451612903225806 - nodes in this community are weakly interconnected._
 - **Why does `Telegram Daily Check-In Agent — Redesign Document` connect `Telegram Daily Check-In Agent — Redesign Document` to `FitTrack 🏋️‍♂️📊`?**
-  _High betweenness centrality (0.026) - this node is a cross-community bridge._
+  _High betweenness centrality (0.022) - this node is a cross-community bridge._
 - **Should `2026-11-27.yaml` be split into smaller, more focused modules?**
   _Cohesion score 0.06060606060606061 - nodes in this community are weakly interconnected._
 - **Why does `write_outputs()` connect `AtomicBuildTests` to `test_build.py`, `build.py`?**
-  _High betweenness centrality (0.022) - this node is a cross-community bridge._
+  _High betweenness centrality (0.019) - this node is a cross-community bridge._
 - **Should `scripts.js` be split into smaller, more focused modules?**
   _Cohesion score 0.0971322849213691 - nodes in this community are weakly interconnected._
 - **Should `deploy.yml` be split into smaller, more focused modules?**
