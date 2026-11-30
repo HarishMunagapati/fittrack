@@ -135,3 +135,36 @@ Push to `main`. `.github/workflows/deploy.yml` runs `build.py` and commits the r
 ## 🤖 Telegram check-in (planned)
 
 See [`docs/telegram-agent-redesign.md`](docs/telegram-agent-redesign.md) for the bot design that will write these YAML files for you.
+
+---
+
+## 📐 Phase 2: Agent Architecture & Contract (Documented)
+
+The AI-agent-driven meal management layer is specified in three documents. No implementation yet — this is the contract for the next phase.
+
+| Document | Purpose |
+|----------|---------|
+| [`SCHEMA.md`](SCHEMA.md) | Canonical YAML daily-log schema: field types, defaults, validation rules, meal ID behaviour, missing vs. empty arrays. |
+| [`docs/agent-architecture.md`](docs/agent-architecture.md) | System architecture: Telegram → n8n Manager Agent → reusable workflow tools → GitHub YAML → build.py → website. Responsibilities, boundaries, FreeLLMAPI integration, concurrency, confirmations, error handling. |
+| [`docs/agent-tools.md`](docs/agent-tools.md) | 11 tool specifications with JSON schemas, validation rules, GitHub read/write behaviour, confirmations, idempotency, and examples: `get_daily_log`, `add_meal`, `edit_meal`, `delete_meal`, `undo_last_meal`, `log_water`, `update_metrics`, `add_workout`, `get_summary`, `get_history`, `get_calendar`. |
+| [`docs/telegram-examples.md`](docs/telegram-examples.md) | Realistic interaction flows showing user input, agent interpretation, tool calls, tool results, and bot replies for common and edge cases. |
+
+### Templates
+- [`templates/daily-log.yaml`](templates/daily-log.yaml) — blank template with comments.
+- [`templates/sample-daily-log.yaml`](templates/sample-daily-log.yaml) — complete example that passes current validation.
+
+### How it works
+1. User messages Telegram bot.
+2. n8n Manager Agent (LangChain + FreeLLMAPI) classifies intent and extracts structured parameters.
+3. Agent calls the appropriate **reusable n8n workflow tool** (sub-workflow via `toolWorkflow`).
+4. Tool reads `logs/YYYY-MM-DD.yaml` from GitHub, validates input, mutates the parsed YAML, re-validates, writes back (single commit).
+5. GitHub Actions runs `build.py` → regenerates `data.json`/`profile.json` → website updates automatically.
+6. Tool returns structured result; agent composes user-facing reply.
+
+### Key design decisions
+- **Single manager agent**, not a multi-agent swarm.
+- **Deterministic tools** (Code nodes) do all validation and calculation; LLM only decides *which* tool and *with what parameters*.
+- **Meal IDs** are deterministic (`meal_YYYYMMDD_NNN`), not LLM-generated.
+- **GitHub YAML remains source of truth**; no separate database or API.
+- **Confirmations required** for destructive actions (edit, delete, undo).
+- **Atomic output writes** in `build.py` (temp files → replace) prevent partial JSON corruption.

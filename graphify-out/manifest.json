@@ -18,8 +18,8 @@
     "semantic_hash": ""
   },
   "data.json": {
-    "mtime": 1796050363.3034306,
-    "seen": 1796050377.3579707,
+    "mtime": 1796050642.2038407,
+    "seen": 1796050652.3575957,
     "ast_hash": "d649f5e4413854c2d63eb22b3af0baf2",
     "semantic_hash": ""
   },
@@ -36,9 +36,9 @@
     "semantic_hash": ""
   },
   "README.md": {
-    "mtime": 1796049041.467961,
-    "seen": 1796049190.1795728,
-    "ast_hash": "3211f32cb03c19ce829a0eb1fb39ba8a",
+    "mtime": 1796050639.3028789,
+    "seen": 1796050652.3576453,
+    "ast_hash": "03290af65620664edca1ac30fd99bec9",
     "semantic_hash": ""
   },
   "build.py": {
@@ -66,8 +66,8 @@
     "semantic_hash": ""
   },
   "profile.json": {
-    "mtime": 1796050363.3035915,
-    "seen": 1796050377.3579824,
+    "mtime": 1796050642.2039945,
+    "seen": 1796050652.3576179,
     "ast_hash": "08bcf8c7e8aba3795a6acead330d7b27",
     "semantic_hash": ""
   },
@@ -135,6 +135,42 @@
     "mtime": 1796050361.0080569,
     "seen": 1796050377.3579748,
     "ast_hash": "4002d74463b842595a8b4445438d14db",
+    "semantic_hash": ""
+  },
+  "templates/daily-log.yaml": {
+    "mtime": 1796050580.628073,
+    "seen": 1796050652.3576272,
+    "ast_hash": "5f379afe631acd1b9a3c028fbfd5881b",
+    "semantic_hash": ""
+  },
+  "templates/sample-daily-log.yaml": {
+    "mtime": 1796050584.2741232,
+    "seen": 1796050652.35763,
+    "ast_hash": "cf3ac00fb109939887e13fca211c5004",
+    "semantic_hash": ""
+  },
+  "SCHEMA.md": {
+    "mtime": 1796050591.251219,
+    "seen": 1796050652.3576477,
+    "ast_hash": "13d36feaad0777b2c8671708be1bece9",
+    "semantic_hash": ""
+  },
+  "docs/agent-architecture.md": {
+    "mtime": 1796050601.2483563,
+    "seen": 1796050652.3576503,
+    "ast_hash": "0fbf057e1aac324d9342da3f7fb633f4",
+    "semantic_hash": ""
+  },
+  "docs/agent-tools.md": {
+    "mtime": 1796050620.0586145,
+    "seen": 1796050652.3576524,
+    "ast_hash": "4e1599734273013ee944a2be1a22d473",
+    "semantic_hash": ""
+  },
+  "docs/telegram-examples.md": {
+    "mtime": 1796050632.5937867,
+    "seen": 1796050652.3576581,
+    "ast_hash": "7673381837d89f656b91431017521bc7",
     "semantic_hash": ""
   }
 }

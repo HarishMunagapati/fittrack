@@ -1,0 +1,139 @@
+# FitTrack Sample Daily Log
+# This file demonstrates a valid daily log with all field types.
+# It passes the current build.py validation logic.
+
+date: 2026-11-27
+
+# Body metrics
+weight: 74.0
+body_fat: 18.5
+waist: 82.0
+sleep_hours: 7.5
+resting_hr: 58
+
+# Hydration
+water: 2.5
+water_target: 2.6
+
+# Nutrition totals (falls back to meal sums when meals exist)
+calories: 1760
+calories_target: 2000
+protein: 127
+protein_target: 140
+carbs: 180
+carbs_target: 220
+fat: 65
+fat_target: 73
+
+# Steps
+steps: 8423
+steps_goal: 10000
+
+# Meals with various configurations
+meals:
+  - id: meal_20261127_001
+    category: Breakfast
+    time: "08:00"
+    items:
+      - Rolled Oats
+      - Mixed Berries
+      - Honey
+    portion:
+      - 1 cup
+      - 1/2 cup
+      - 1 tbsp
+    calories:
+      - 300
+      - 100
+      - 50
+    protein:
+      - 10
+      - 1
+      - 0
+    image: media/2026-11-27/breakfast-080000.jpg
+
+  - id: meal_20261127_002
+    category: Lunch
+    time: "12:30"
+    items:
+      - Grilled Chicken Breast
+      - Mixed Greens
+      - Olive Oil Dressing
+    portion:
+      - 150g
+      - 2 cups
+      - 1 tbsp
+    calories:
+      - 250
+      - 50
+      - 100
+    protein:
+      - 46
+      - 2
+      - 0
+    image: media/2026-11-27/lunch-123000.jpg|media/2026-11-27/lunch-123001.jpg
+
+  - id: meal_20261127_003
+    category: Dinner
+    time: "19:00"
+    items:
+      - Baked Salmon
+      - Steamed Asparagus
+      - Quinoa
+    portion:
+      - 200g
+      - 1 cup
+      - 1/2 cup
+    calories:
+      - 400
+      - 40
+      - 210
+    protein:
+      - 40
+      - 3
+      - 4
+
+  - category: Snacks
+    time: "16:00"
+    items:
+      - Greek Yogurt
+      - Almonds
+    portion:
+      - 1 container
+      - 1 oz
+    calories:
+      - 100
+      - 160
+    protein:
+      - 15
+      - 6
+
+# Activities (custom entries; if omitted, Steps row is generated from steps/steps_goal)
+activities:
+  - metric: Steps
+    achieved: "8,423"
+    target: "10,000"
+    details: ""
+  - metric: Distance
+    achieved: "6.2 km"
+    target: ""
+    details: "Morning run"
+  - metric: Active Time
+    achieved: "45 mins"
+    target: ""
+    details: ""
+
+# Workouts
+workouts:
+  - exercise: Running
+    duration: 30
+    intensity: Moderate pace (9.5 km/h)
+    calories: 350
+
+# Notes
+notes: |
+  - Mood / Energy level: High
+  - Hit all workout targets for today!
+
+# Deprecated/legacy field (accepted but ignored)
+water_logs: []
