@@ -1,0 +1,259 @@
+{
+  "name": "FT - get summary",
+  "nodes": [
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "id": "t2s-trigger",
+      "name": "When Executed by Another Workflow",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// FT - get summary: validate the requested date (defaults to today), emit a read request.\nconst items = $input.all();\nconst input = (items[0] && items[0].json) || {};\nfunction validDate(v) {\n  if (typeof v !== 'string' || !/^\\d{4}-\\d{2}-\\d{2}$/.test(v)) return false;\n  const p = v.split('-').map(Number);\n  const d = new Date(Date.UTC(p[0], p[1] - 1, p[2]));\n  return d.getUTCFullYear() === p[0] && d.getUTCMonth() === p[1] - 1 && d.getUTCDate() === p[2];\n}\nconst dateRaw = input.date;\nif (dateRaw !== undefined && dateRaw !== null && !validDate(dateRaw)) {\n  return [{ json: { success: false, error: 'INVALID_INPUT', message: 'date must be YYYY-MM-DD.', date: dateRaw } }];\n}\nconst date = dateRaw || $now.format('YYYY-MM-DD');\nreturn [{ json: { date, path: `logs/${date}.yaml` } }];"
+      },
+      "id": "t2s-prepare",
+      "name": "Prepare Summary Read",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        200,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": "t1a-000000000000",
+        "mode": "once",
+        "options": {}
+      },
+      "id": "t2s-getlog",
+      "name": "Call get_daily_log",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        400,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "boolean": [
+            {
+              "value1": "={{ $json.success === false }}",
+              "value2": true
+            }
+          ]
+        }
+      },
+      "id": "t2s-iferr",
+      "name": "Daily Log Failed?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [
+        600,
+        -120
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const r = $input.first().json;\nreturn [{ json: {\n  success: false,\n  error: r.error_code || r.error || 'ERROR',\n  message: r.error_message || r.message || 'Unknown error',\n  date: r.date !== undefined ? r.date : null,\n  data: null,\n} }];"
+      },
+      "id": "t2s-err",
+      "name": "Format Daily Log Error",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        820,
+        -220
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// Build a file read request for profile.yaml (source of truth for targets).\nreturn [{ json: { mode: 'file', path: 'profile.yaml' } }];"
+      },
+      "id": "t2s-pbuild",
+      "name": "Build Profile Read",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        600,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": "b1a00000-0000-4000-8000-000000000000",
+        "mode": "once",
+        "options": {}
+      },
+      "id": "t2s-pread",
+      "name": "Read Profile",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        800,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// Build an FT - YAML parse request for profile.yaml (schema none: not a daily log).\nconst r = $input.first().json;\nif (!r.success || r.exists === false) {\n  return [{ json: { success: false, error: r.error_code || 'PROFILE_UNAVAILABLE', message: r.error_message || 'profile.yaml unavailable' } }];\n}\nreturn [{ json: { operation: 'parse', content: r.content, source_path: r.path, sha: r.sha, schema: 'none' } }];"
+      },
+      "id": "t2s-pparse",
+      "name": "Build Profile Parse",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1000,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": "b2a00000-0000-4000-8000-000000000000",
+        "mode": "once",
+        "options": {}
+      },
+      "id": "t2s-pyaml",
+      "name": "Parse Profile",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        1200,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// FT - get summary: compute a deterministic summary from a get_daily_log entry\n// and the parsed profile.yaml. Targets use the explicit-zero profile fallback.\nconst log = $input.first().json; // { success, date, content: entry }\nconst prof = $('Parse Profile').first().json; // { success, data } or failure\n\nconst e = log.data || {};\nfunction computeProfile(p, weight) {\n  const h = Number(p.height_cm) || 0;\n  const age = Number(p.age) || 0;\n  const sex = String(p.sex || '').toLowerCase();\n  const w = weight > 0 ? weight : 70.0;\n  const bmr = 10 * w + 6.25 * h - 5 * age + (sex === 'male' ? 5 : -161);\n  const act = { sedentary: 1.2, light: 1.375, moderate: 1.55, active: 1.725, very_active: 1.9 };\n  const tdee = Math.round(bmr * (act[String(p.activity_level || '').toLowerCase()] || 1.2) / 10) * 10;\n  const protein = Math.round(1.8 * w);\n  const fat = Math.round(tdee * 0.25 / 9);\n  const carbs = Math.round(Math.max(0, tdee - protein * 4 - fat * 9) / 4);\n  const water = Math.round(0.035 * w * 10) / 10;\n  return { tdee, protein_target: protein, carbs_target: carbs, fat_target: fat, water_target: water };\n}\n\nlet t = { tdee: 0, protein_target: 0, carbs_target: 0, fat_target: 0, water_target: 0 };\nif (prof && prof.success && prof.data) t = computeProfile(prof.data, e.weight || 0);\n\nconst caloriesTarget = e.caloriesTarget || t.tdee || 0;\nconst proteinTarget = e.proteinTarget || t.protein_target || 0;\nconst waterTarget = e.waterTarget || t.water_target || 0;\nconst stepsGoal = e.stepsGoal || 0;\nconst remainingCalories = caloriesTarget > 0 ? caloriesTarget - (e.calories || 0) : null;\nconst remainingProtein = proteinTarget > 0 ? proteinTarget - (e.protein || 0) : null;\n\nreturn [{ json: { success: true, data: {\n  date: e.date,\n  weight: e.weight && e.weight > 0 ? e.weight : null,\n  calories: e.calories || 0,\n  calories_target: caloriesTarget,\n  protein: e.protein || 0,\n  protein_target: proteinTarget,\n  carbs: e.carbs || 0,\n  fat: e.fat || 0,\n  water: e.water || 0,\n  water_target: waterTarget,\n  steps: e.steps || 0,\n  steps_goal: stepsGoal,\n  workout_calories: e.workoutCalories || 0,\n  meal_count: (e.meals || []).length,\n  workout_count: (e.workouts || []).length,\n  net_calories: e.netCalories !== undefined ? e.netCalories : (e.calories || 0) - (e.workoutCalories || 0),\n  remaining_calories: remainingCalories,\n  remaining_protein: remainingProtein,\n  status: ((e.meals || []).length > 0 || (e.calories || 0) > 0) ? 'complete' : 'partial',\n} } }];"
+      },
+      "id": "t2s-comp",
+      "name": "Compute Summary",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1400,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Prepare Summary Read",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Summary Read": {
+      "main": [
+        [
+          {
+            "node": "Call get_daily_log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call get_daily_log": {
+      "main": [
+        [
+          {
+            "node": "Daily Log Failed?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Daily Log Failed?": {
+      "main": [
+        [
+          {
+            "node": "Format Daily Log Error",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Build Profile Read",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Profile Read": {
+      "main": [
+        [
+          {
+            "node": "Read Profile",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Profile": {
+      "main": [
+        [
+          {
+            "node": "Build Profile Parse",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Profile Parse": {
+      "main": [
+        [
+          {
+            "node": "Parse Profile",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Profile": {
+      "main": [
+        [
+          {
+            "node": "Compute Summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "t2s-000000000000",
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}

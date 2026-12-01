@@ -1,0 +1,312 @@
+{
+  "name": "FT - get daily_log",
+  "nodes": [
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "id": "t1a-trigger",
+      "name": "When Executed by Another Workflow",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// Validate input; emit either a request or a final error envelope.\nconst items = $input.all();\nconst input = (items[0] && items[0].json) || {};\nfunction validDate(v) {\n  if (typeof v !== 'string' || !/^\\d{4}-\\d{2}-\\d{2}$/.test(v)) return false;\n  const p = v.split('-').map(Number);\n  const d = new Date(Date.UTC(p[0], p[1] - 1, p[2]));\n  return d.getUTCFullYear() === p[0] && d.getUTCMonth() === p[1] - 1 && d.getUTCDate() === p[2];\n}\nconst dateRaw = input.date;\nif (dateRaw !== undefined && dateRaw !== null && !validDate(dateRaw)) {\n  return [{ json: { success: false, error: 'INVALID_INPUT', message: 'date must be YYYY-MM-DD.', date: dateRaw } }];\n}\nconst date = dateRaw || $now.format('YYYY-MM-DD');\nreturn [{ json: { date, path: `logs/${date}.yaml` } }];"
+      },
+      "id": "t1a-prepare",
+      "name": "Prepare Daily Log Read",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        200,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": "b1a00000-0000-4000-8000-000000000000",
+        "mode": "once",
+        "options": {}
+      },
+      "id": "t1a-read",
+      "name": "Read YAML from GitHub",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        400,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "boolean": [
+            {
+              "value1": "={{ $json.exists === false }}",
+              "value2": true
+            }
+          ]
+        }
+      },
+      "id": "t1a-if404",
+      "name": "File Not Found?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [
+        600,
+        -120
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "boolean": [
+            {
+              "value1": "={{ $json.success === false }}",
+              "value2": true
+            }
+          ]
+        }
+      },
+      "id": "t1a-iferr",
+      "name": "Read Error?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [
+        600,
+        120
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// Build the FT - YAML parse request from a successful read result.\nconst read = $input.first().json;\nreturn [{ json: {\n  operation: 'parse',\n  content: read.content,\n  source_path: read.path,\n  sha: read.sha,\n  schema: 'daily_log',\n} }];"
+      },
+      "id": "t1a-build",
+      "name": "Build Parse Input",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        600,
+        260
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": "b2a00000-0000-4000-8000-000000000000",
+        "mode": "once",
+        "options": {}
+      },
+      "id": "t1a-parse",
+      "name": "Parse YAML",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        800,
+        260
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "boolean": [
+            {
+              "value1": "={{ $json.success === false }}",
+              "value2": true
+            }
+          ]
+        }
+      },
+      "id": "t1a-ifail",
+      "name": "Parse Failed?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [
+        1000,
+        260
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// FT - get daily_log: transform a successful FT - YAML parse result into the\n// builder-compatible camelCase entry (port of build.py::parse entry building).\nconst r = $input.first().json;\nif (!r.success) return [{ json: r }];\n\nconst doc = r.data || {};\nfunction num(v, def) {\n  if (v === null || v === undefined || typeof v === 'boolean') return def;\n  const n = Number(v);\n  return Number.isFinite(n) ? n : def;\n}\nfunction mealTime(v) {\n  if (v === null || v === '' || typeof v === 'boolean') return '';\n  if (typeof v === 'number' && Number.isInteger(v)) {\n    return String(Math.floor(v / 60)).padStart(2, '0') + ':' + String(v % 60).padStart(2, '0');\n  }\n  return String(v);\n}\nfunction mealItems(meal) {\n  const fields = { items: [], portion: [], calories: [], protein: [] };\n  for (const k of ['items', 'portion', 'calories', 'protein']) {\n    if (!(k in meal)) { fields[k] = []; continue; }\n    const v = meal[k];\n    if (Array.isArray(v)) fields[k] = v;\n    else if (v !== null && ['string', 'number', 'boolean'].includes(typeof v)) fields[k] = [v];\n    else fields[k] = [];\n  }\n  const foods = fields.items;\n  const toInt = (x) => {\n    if (typeof x === 'boolean' || x === null || x === '') return 0;\n    const n = parseInt(x, 10);\n    return Number.isFinite(n) && n >= 0 ? n : 0;\n  };\n  const cal = fields.calories.map(toInt);\n  const pro = fields.protein.map(toInt);\n  return foods.map((food, i) => ({\n    food: String(food),\n    portion: i < fields.portion.length ? String(fields.portion[i]) : '',\n    calories: i < cal.length ? cal[i] : 0,\n    protein: i < pro.length ? pro[i] : 0,\n  }));\n}\n\nconst meals = (Array.isArray(doc.meals) ? doc.meals : []).map((meal) => {\n  const items = mealItems(meal);\n  const images = String((meal && meal.image) || '').split('|').map((s) => s.trim()).filter(Boolean);\n  const m = {\n    category: String(meal.category),\n    time: mealTime(meal.time),\n    image: images[0] || '',\n    images,\n    items,\n    calories: items.reduce((a, b) => a + b.calories, 0),\n    protein: items.reduce((a, b) => a + b.protein, 0),\n  };\n  if (meal && meal.id) m.id = String(meal.id).trim();\n  return m;\n});\n\nconst steps = parseInt(doc.steps, 10) || 0;\nconst stepsGoal = parseInt(doc.steps_goal, 10) || 0;\nlet activities = Array.isArray(doc.activities) ? doc.activities : [];\nif (!activities.length) {\n  activities = [{ metric: 'Steps', achieved: steps.toLocaleString('en-US'), target: stepsGoal.toLocaleString('en-US'), details: '' }];\n}\n\nconst workouts = (Array.isArray(doc.workouts) ? doc.workouts : []).map((w) => ({\n  exercise: String((w && w.exercise) != null ? w.exercise : ''),\n  duration: w && w.duration != null ? w.duration : '',\n  intensity: String((w && w.intensity) != null ? w.intensity : ''),\n  calories: w && w.calories !== null && w.calories !== '' && w.calories !== undefined ? (parseInt(w.calories, 10) || 0) : '',\n}));\nconst workoutCalories = workouts.reduce((a, w) => a + (parseInt(w.calories, 10) || 0), 0);\nconst calories = meals.length ? meals.reduce((a, m) => a + m.calories, 0) : num(doc.calories, 0);\nconst protein = meals.length ? meals.reduce((a, m) => a + m.protein, 0) : num(doc.protein, 0);\n\nconst entry = {\n  date: String(doc.date || r.date || ''),\n  weight: num(doc.weight, 0),\n  calories,\n  caloriesTarget: num(doc.calories_target, 0),\n  protein,\n  proteinTarget: num(doc.protein_target, 0),\n  carbs: num(doc.carbs, 0),\n  carbsTarget: num(doc.carbs_target, 0),\n  fat: num(doc.fat, 0),\n  fatTarget: num(doc.fat_target, 0),\n  water: num(doc.water, 0),\n  waterTarget: num(doc.water_target, 0),\n  steps,\n  stepsGoal,\n  bodyFat: num(doc.body_fat, 0),\n  waist: num(doc.waist, 0),\n  sleepHours: num(doc.sleep_hours, 0),\n  restingHr: num(doc.resting_hr, 0),\n  activities,\n  meals,\n  workouts,\n  notes: String(doc.notes || '').trim(),\n  workoutCalories,\n  netCalories: calories - workoutCalories,\n};\nreturn [{ json: { success: true, data: entry } }];"
+      },
+      "id": "t1a-ok",
+      "name": "Format Success",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1200,
+        120
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const r = $input.first().json;\nreturn [{ json: {\n  success: false,\n  error: r.error_code || r.error || 'ERROR',\n  message: r.error_message || r.message || 'Unknown error',\n  date: r.date !== undefined ? r.date : null,\n  data: null,\n} }];"
+      },
+      "id": "t1a-err",
+      "name": "Format Read Error",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        820,
+        120
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const r = $input.first().json;\nreturn [{ json: {\n  success: false,\n  error: 'FILE_NOT_FOUND',\n  message: `No log exists for ${r.date}`,\n  date: r.date,\n} }];"
+      },
+      "id": "t1a-nf",
+      "name": "Format Not Found",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        820,
+        -220
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const r = $input.first().json;\nreturn [{ json: {\n  success: false,\n  error: r.error_code || r.error || 'ERROR',\n  message: r.error_message || r.message || 'Unknown error',\n  date: r.date !== undefined ? r.date : null,\n  data: null,\n} }];"
+      },
+      "id": "t1a-perr",
+      "name": "Format Parse Error",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1200,
+        360
+      ]
+    }
+  ],
+  "connections": {
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Prepare Daily Log Read",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Daily Log Read": {
+      "main": [
+        [
+          {
+            "node": "Read YAML from GitHub",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read YAML from GitHub": {
+      "main": [
+        [
+          {
+            "node": "File Not Found?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "File Not Found?": {
+      "main": [
+        [
+          {
+            "node": "Format Not Found",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Read Error?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Error?": {
+      "main": [
+        [
+          {
+            "node": "Format Read Error",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Build Parse Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Parse Input": {
+      "main": [
+        [
+          {
+            "node": "Parse YAML",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse YAML": {
+      "main": [
+        [
+          {
+            "node": "Parse Failed?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Failed?": {
+      "main": [
+        [
+          {
+            "node": "Format Parse Error",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Format Success",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "t1a-000000000000",
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}

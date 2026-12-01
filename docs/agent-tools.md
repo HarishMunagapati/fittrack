@@ -11,7 +11,7 @@ Each tool is an n8n sub-workflow exposed via `@n8n/n8n-nodes-langchain.toolWorkf
 - **Success response**: `{ "success": true, "data": { … } }`
 - **Idempotency**: every mutating tool requires `idempotency_key`, derived from Telegram `chat_id` + `message_id` by the workflow wrapper. Read-only tools do not require a key. See [Idempotency](#idempotency-design).
 - **Concurrency**: every read-modify-write uses the GitHub file SHA from the read; a conflict aborts the write and triggers reconciliation, never a blind retry. See [Optimistic Concurrency](#optimistic-concurrency).
-- **Two JSON shapes**: `get_daily_log` and `get_history` return builder entries (camelCase, identical to `data.json`). Mutating tools return a normalized envelope (`meal_id`, `day_totals.net_calories`, etc.) as documented per tool. There are no snake_case aliases inside builder entries.
+- **Two JSON shapes**: `get_daily_log` returns the builder entry (camelCase, identical to a `data.json` entry) inside `data`. `get_summary`, `get_history`, and `get_calendar` return compact summaries (snake_case fields such as `calories_target`, `net_calories`, `workout_calories`) inside `data`, as specified in their Phase 3B docs. Mutating tools return a normalized envelope (`meal_id`, `day_totals.net_calories`, etc.) as documented per tool. There are no snake_case aliases inside a `get_daily_log` builder entry.
 - All tools read the current day's YAML first, mutate in memory, validate, then write.
 
 ---
@@ -691,22 +691,18 @@ None (echoes parsed workout).
 ## 9. get_summary
 
 ### Purpose
-Return a human-readable summary for a period (today, week, month, custom).
+Return a deterministic single-day summary (consumed vs. target) for the agent. Implemented as `FT - get summary` (`n8n/workflows/fittrack_get_summary.json`); see `docs/workflow-get-summary.md`.
 
 ### Input Schema
 ```json
 {
   "type": "object",
   "properties": {
-    "period": { "type": "string", "enum": ["today", "week", "month", "custom"], "default": "today" },
-    "start_date": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
-    "end_date": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" }
+    "date": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$", "description": "Defaults to today in workflow timezone." }
   },
   "additionalProperties": false
 }
 ```
-
-For `custom`, both `start_date` and `end_date` required.
 
 ### Output Schema
 ```json
@@ -717,45 +713,47 @@ For `custom`, both `start_date` and `end_date` required.
     "data": {
       "type": "object",
       "properties": {
-        "period": { "type": "string" },
-        "days": { "type": "integer" },
-        "avg_calories": { "type": "integer" },
-        "avg_protein": { "type": "integer" },
-        "avg_water": { "type": "number" },
-        "avg_steps": { "type": "integer" },
-        "weight_change": { "type": "number" },
-        "calorie_adherence": { "type": "integer" },
-        "protein_adherence": { "type": "integer" },
-        "water_adherence": { "type": "integer" },
-        "steps_adherence": { "type": "integer" }
+        "date": { "type": "string" },
+        "weight": { "type": ["number", "null"] },
+        "calories": { "type": "integer" }, "calories_target": { "type": "integer" },
+        "protein": { "type": "integer" }, "protein_target": { "type": "integer" },
+        "carbs": { "type": "integer" }, "fat": { "type": "integer" },
+        "water": { "type": "number" }, "water_target": { "type": "number" },
+        "steps": { "type": "integer" }, "steps_goal": { "type": "integer" },
+        "workout_calories": { "type": "integer" },
+        "meal_count": { "type": "integer" }, "workout_count": { "type": "integer" },
+        "net_calories": { "type": "integer" },
+        "remaining_calories": { "type": ["integer", "null"] },
+        "remaining_protein": { "type": ["integer", "null"] },
+        "status": { "type": "string", "enum": ["complete", "partial"] }
       },
-      "required": ["period", "days"]
+      "required": ["date", "calories", "net_calories"]
     }
   },
   "required": ["success", "data"]
 }
 ```
 
-**Adherence definition:** Percentage of days in the period where the daily value meets or exceeds the target for that day.
-- **Calorie adherence**: Days where `netCalories` ≤ `caloriesTarget` (or `calories` ≤ `caloriesTarget` if no workouts).
-- **Protein adherence**: Days where `protein` ≥ `proteinTarget`.
-- **Water adherence**: Days where `water` ≥ `waterTarget`.
-- **Steps adherence**: Days where `steps` ≥ `stepsGoal`.
+### Field Semantics
+- **net_calories** = `calories − workout_calories` (builder semantics, `build.py`).
+- **weight** is `null` when not recorded (the `0` sentinel), never a fabricated `0`.
+- **status** is `complete` when the day has meals or calories, otherwise `partial`.
+- **remaining_calories / remaining_protein** are `null` unless the target is `> 0`.
+- **Targets** use the explicit-zero fallback: a positive value stored in the log wins; a `0`/omitted target is filled from `profile.yaml` (TDEE, protein, water) using the day's weight (or `70` when unrecorded).
 
 ### Validation Rules
-- Period valid; custom dates valid and ordered.
+- `date` must be a calendar-valid `YYYY-MM-DD`; otherwise `INVALID_INPUT`.
 
 ### GitHub Behavior
-**Authoritative reporting strategy (design):**
-- **Preferred:** Read relevant YAML files directly from GitHub (`logs/*.yaml`), parse and calculate summaries deterministically in the workflow. This avoids relying on `data.json` freshness.
-- **Fallback:** Use `data.json` (generated by `build.py`) for website integration or reporting only when its freshness is established (e.g., after a successful build).
-- The tool should not assume `data.json` is immediately updated after a GitHub YAML write.
+Reads the day's YAML via `FT - get daily_log` and `profile.yaml` via `FT - GitHub Read` + `FT - YAML` (`schema: none`). No `data.json` dependency.
 
 ### Error Cases
 | Code | Condition |
 |------|-----------|
-| `VALIDATION_ERROR` | Invalid period or missing custom dates. |
-| `NO_DATA` | No logs in range. |
+| `INVALID_INPUT` | Invalid `date`. |
+| `FILE_NOT_FOUND` | No log for the date. |
+| `YAML_PARSE_ERROR` / `VALIDATION_ERROR` | Log unparseable/invalid. |
+| `GITHUB_*` | Read/auth/network failure. |
 
 ### Confirmation
 None.
@@ -766,10 +764,10 @@ Read-only.
 ### Example
 ```json
 // Input
-{ "period": "week" }
+{ "date": "2026-11-27" }
 
 // Output
-{ "success": true, "data": { "period": "week", "days": 7, "avg_calories": 1850, "avg_protein": 132, "avg_water": 2.3, "avg_steps": 8200, "weight_change": -0.3, "calorie_adherence": 71, "protein_adherence": 86, "water_adherence": 57, "steps_adherence": 43 } }
+{ "success": true, "data": { "date": "2026-11-27", "weight": 74.0, "calories": 1760, "calories_target": 2620, "protein": 127, "protein_target": 133, "water": 0.0, "water_target": 2.6, "steps": 8423, "steps_goal": 10000, "workout_calories": 350, "meal_count": 4, "workout_count": 1, "net_calories": 1410, "remaining_calories": 860, "remaining_protein": 6, "status": "complete" } }
 ```
 
 ---
@@ -777,18 +775,17 @@ Read-only.
 ## 10. get_history
 
 ### Purpose
-Return a list of daily entries for a date range (for charts/history view).
+Return compact per-date summaries for a date range (for charts/history view). Implemented as `FT - get history` (`n8n/workflows/fittrack_get_history.json`); see `docs/workflow-get-history.md`.
 
 ### Input Schema
 ```json
 {
   "type": "object",
   "properties": {
-    "start_date": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
-    "end_date": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
-    "fields": { "type": "array", "items": { "type": "string" }, "description": "Optional subset of fields to return" }
+    "start_date": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$", "description": "Defaults to 30 days before today." },
+    "end_date": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$", "description": "Defaults to today." },
+    "limit": { "type": "integer", "minimum": 1, "maximum": 365, "default": 30, "description": "Most-recent N days within the range." }
   },
-  "required": ["start_date", "end_date"],
   "additionalProperties": false
 }
 ```
@@ -800,26 +797,53 @@ Return a list of daily entries for a date range (for charts/history view).
   "properties": {
     "success": { "type": "boolean", "const": true },
     "data": {
-      "type": "array",
-      "items": { "type": "object" }
+      "type": "object",
+      "properties": {
+        "start_date": { "type": ["string", "null"] },
+        "end_date": { "type": ["string", "null"] },
+        "limit": { "type": "integer" },
+        "total_matched": { "type": "integer" },
+        "days": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "date": { "type": "string" },
+              "weight": { "type": ["number", "null"] },
+              "calories": { "type": "integer" }, "calories_target": { "type": "integer" },
+              "protein": { "type": "integer" }, "protein_target": { "type": "integer" },
+              "water": { "type": "number" },
+              "steps": { "type": "integer" }, "steps_goal": { "type": "integer" },
+              "workout_calories": { "type": "integer" },
+              "meal_count": { "type": "integer" }, "workout_count": { "type": "integer" },
+              "net_calories": { "type": "integer" }
+            },
+            "required": ["date"]
+          }
+        },
+        "warnings": { "type": "array", "items": { "type": "string" } },
+        "skipped_count": { "type": "integer" }
+      },
+      "required": ["days", "warnings", "skipped_count"]
     }
   },
   "required": ["success", "data"]
 }
 ```
 
-Each item matches `get_daily_log` entry (or subset if `fields` provided).
+Each item is a compact summary (not a full builder entry). Days that fail to read/parse appear in `warnings` with `skipped_count` incremented, never as valid records.
 
 ### Validation Rules
-- Dates valid and ordered.
+- `start_date <= end_date`; `limit` within 1..365; dates calendar-valid. Otherwise `INVALID_INPUT`.
 
 ### GitHub Behavior
-Same authoritative reporting strategy as `get_summary`: prefer reading YAML directly from GitHub, fall back to `data.json` when freshness is established.
+Lists `logs` via `FT - GitHub Read` (`mode: list`), selects valid `YYYY-MM-DD` files in range (most-recent `limit`), then reads each via `FT - get daily_log` in a SplitInBatches loop. No `data.json` dependency.
 
 ### Error Cases
 | Code | Condition |
 |------|-----------|
-| `VALIDATION_ERROR` | Invalid dates. |
+| `INVALID_INPUT` | Invalid/reversed dates or `limit` out of range. |
+| `GITHUB_*` | Listing failure. |
 
 ### Confirmation
 None.
@@ -827,22 +851,25 @@ None.
 ### Idempotency
 Read-only.
 
+### Notes & Limitations
+- **Targets** come from each log as stored; the profile-derived fallback lives in `get_summary`, not here (a day with no stored target shows `0`).
+- **Pagination:** the directory listing requests `per_page=100`; repositories with more than one page of logs are not fully followed.
+
 ---
 
 ## 11. get_calendar
 
 ### Purpose
-Return a month view showing which days have logs.
+Return a calendar-oriented view of logged days for a year (and optional month). Implemented as `FT - get calendar` (`n8n/workflows/fittrack_get_calendar.json`); see `docs/workflow-get-calendar.md`.
 
 ### Input Schema
 ```json
 {
   "type": "object",
   "properties": {
-    "year": { "type": "integer", "minimum": 2020 },
-    "month": { "type": "integer", "minimum": 1, "maximum": 12 }
+    "year": { "type": "integer", "description": "Defaults to the current year." },
+    "month": { "type": "integer", "minimum": 1, "maximum": 12, "description": "Omit for a whole-year view." }
   },
-  "required": ["year", "month"],
   "additionalProperties": false
 }
 ```
@@ -852,51 +879,62 @@ Return a month view showing which days have logs.
 {
   "type": "object",
   "properties": {
-    "success": { "type": "boolean", const: true },
+    "success": { "type": "boolean", "const": true },
     "data": {
       "type": "object",
       "properties": {
         "year": { "type": "integer" },
-        "month": { "type": "integer" },
+        "month": { "type": ["integer", "null"] },
+        "available_dates": { "type": "array", "items": { "type": "string" } },
+        "count": { "type": "integer" },
         "days": {
           "type": "array",
           "items": {
             "type": "object",
             "properties": {
               "date": { "type": "string" },
-              "has_log": { "type": "boolean" },
+              "weight": { "type": ["number", "null"] },
               "calories": { "type": "integer" },
               "protein": { "type": "integer" },
               "steps": { "type": "integer" },
-              "weight": { "type": "number" }
+              "meal_count": { "type": "integer" },
+              "workout_count": { "type": "integer" }
             },
-            "required": ["date", "has_log"]
+            "required": ["date"]
           }
-        }
+        },
+        "warnings": { "type": "array", "items": { "type": "string" } },
+        "skipped_count": { "type": "integer" }
       },
-      "required": ["year", "month", "days"]
+      "required": ["year", "available_dates", "count", "days"]
     }
   },
   "required": ["success", "data"]
 }
 ```
 
+Only dates that actually have logs appear in `days`/`available_dates`. Missing dates are absent, never fabricated or zero-filled.
+
 ### Validation Rules
-- Valid year/month.
+- `year` integer; `month` (when present) 1..12. Otherwise `INVALID_INPUT`.
 
 ### GitHub Behavior
-Same authoritative reporting strategy as `get_summary`.
+Lists `logs` via `FT - GitHub Read` (`mode: list`), selects `YYYY-MM-DD` dates matching the year (and month prefix when given), then reads each via `FT - get daily_log` in a SplitInBatches loop. Leap years/boundaries handled by calendar-valid selection. No `data.json` dependency.
 
 ### Error Cases
 | Code | Condition |
 |------|-----------|
-| `VALIDATION_ERROR` | Invalid month. |
+| `INVALID_INPUT` | Invalid `year`/`month`. |
+| `GITHUB_*` | Listing failure. |
 
 ### Confirmation
 None.
 
 ### Idempotency
 Read-only.
+
+### Notes & Limitations
+- **Pagination:** the directory listing requests `per_page=100`; repositories with more than one page of logs are not fully followed.
 
 ---
 

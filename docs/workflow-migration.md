@@ -99,7 +99,7 @@ The manager agent (LangChain node) will have each sub-workflow registered as a `
 | Phase | Status | Artifacts |
 |-------|--------|-----------|
 | 3A — Shared GitHub/YAML infrastructure | **Implemented, not deployed** | [GitHub Read](workflow-github-read.md), [YAML Parse/Validate/Serialize](workflow-yaml-parse-serialize.md), [GitHub Write](workflow-github-write.md), [test report](phase-3a-test-report.md) |
-| 3B — Read-only tool workflows | Next | `get_daily_log`, `get_summary`, `get_history`, `get_calendar` |
+| 3B — Read-only tool workflows | **Implemented, not deployed** | [get_daily_log](workflow-get-daily-log.md), [get_summary](workflow-get-summary.md), [get_history](workflow-get-history.md), [get_calendar](workflow-get-calendar.md), [Phase 3B test report](phase-3b-test-report.md) |
 | 3C — Mutating tool workflows | Planned | `add_meal`, `log_water`, `update_metrics`, `add_workout`, `edit_meal`, `delete_meal`, `undo_last_meal` |
 | 3D — Confirmation & idempotency | Planned | Pending operations, idempotency claims |
 | 3E — Message parsing & vision | Planned | `parse_message`, `vision_analysis` |
@@ -115,12 +115,12 @@ The manager agent (LangChain node) will have each sub-workflow registered as a `
 
 See the [Phase 3A test report](phase-3a-test-report.md) for what was and was not executed.
 
-### Phase 3B: Read-Only Tool Workflows (No Write Risk)
-5. Create `get_daily_log` sub-workflow (Read → YAML parse → return).
-6. Create `get_summary` sub-workflow (reads YAML directly from GitHub).
-7. Create `get_history` sub-workflow (Read list → Read files → parse).
-8. Create `get_calendar` sub-workflow.
-9. Register all as tools; test with the agent.
+### Phase 3B: Read-Only Tool Workflows (Implemented)
+5. `get_daily_log` — `FT - GitHub Read` (file) → `FT - YAML` (parse, `schema: daily_log`) → camelCase builder entry inside `data`.
+6. `get_summary` — `get_daily_log` → `profile.yaml` via `FT - GitHub Read`/`FT - YAML` → deterministic summary (net = calories − workoutCalories, profile target fallback).
+7. `get_history` — `FT - GitHub Read` (list) → select dates → SplitInBatches loop calling `get_daily_log` per date → compact per-date summaries + warnings.
+8. `get_calendar` — list → select year/month dates → SplitInBatches loop → compact per-date summaries; leap-year aware.
+9. All four import into n8n 2.45.7 and pass the Code-node harness; they are **not yet registered as agent tools** and live GitHub execution has not been run. See the [Phase 3B test report](phase-3b-test-report.md).
 
 ### Phase 3C: Mutating Tool Workflows (One at a Time)
 10. Create `add_meal` sub-workflow (read → append → validate → write).
@@ -159,6 +159,25 @@ The exported workflows contain no instance-specific IDs except the credential re
 5. **Do not activate or schedule** these workflows; `FT - GitHub Write` must only run from a tool after a read.
 
 No environment variables, SQLite tables or n8n settings are required for Phase 3A.
+
+## Manual n8n Configuration (Phase 3B)
+
+The four read-only tool exports reference the Phase 3A workflows and the shared credential by placeholder ID. To install them after Phase 3A:
+
+1. **Import** `fittrack_get_daily_log.json`, `fittrack_get_summary.json`, `fittrack_get_history.json`, `fittrack_get_calendar.json` from `n8n/workflows/`. Leave them **inactive** (sub-workflows, not schedules or webhooks).
+2. **Wire the Execute Workflow IDs.** Each tool's Execute Workflow nodes carry placeholder `workflowId` values. After import, set them to the real IDs:
+   - `FT - get daily_log`: **Read YAML from GitHub** → Phase 3A `FT - GitHub Read`; **Parse YAML** → `FT - YAML`.
+   - `FT - get summary`: **Call get_daily_log** → `FT - get daily_log`; **Read Profile** → `FT - GitHub Read`; **Parse Profile** → `FT - YAML`.
+   - `FT - get history`: **List Logs** → `FT - GitHub Read`; **Call get_daily_log** → `FT - get daily_log`.
+   - `FT - get calendar`: **List Logs** → `FT - GitHub Read`; **Call get_daily_log** → `FT - get daily_log`.
+3. **Credential.** No new credential is needed; the tools reuse the instance GitHub API credential configured in Phase 3A.
+4. **Verify one read.** Execute `FT - get daily_log` with `{"date": "<an existing log date>"}` and confirm `success: true` with a builder-shaped `data` entry.
+
+No environment variables, SQLite tables or n8n settings are required for Phase 3B.
+
+## Note: GitHub Read `per_page=100`
+
+`FT - GitHub Read` now appends `per_page=100` to the Contents API URL for both file and list requests. This is an interface change from Phase 3A: the `api_url` field in the read context includes `per_page=100`. The Phase 3A harness assertions were updated to match. Directory listings are capped at 100 entries and are not paginated further; `get_history`/`get_calendar` therefore see at most the most-recent 100 log files.
 
 ## Preserving Working Behavior
 

@@ -1,0 +1,355 @@
+{
+  "name": "FT - get calendar",
+  "nodes": [
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "id": "t4c-trigger",
+      "name": "When Executed by Another Workflow",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// FT - get calendar: validate year/month, emit a list request.\nconst items = $input.all();\nconst input = (items[0] && items[0].json) || {};\nconst year = (input.year === undefined || input.year === null) ? new Date().getFullYear() : Number(input.year);\nconst month = (input.month === undefined || input.month === null) ? null : Number(input.month);\nif (!Number.isInteger(year)) return [{ json: { success: false, error: 'INVALID_INPUT', message: 'year must be an integer.' } }];\nif (month !== null && (!Number.isInteger(month) || month < 1 || month > 12)) return [{ json: { success: false, error: 'INVALID_INPUT', message: 'month must be 1..12.' } }];\nreturn [{ json: { mode: 'list', path: 'logs', year, month } }];"
+      },
+      "id": "t4c-prepare",
+      "name": "Prepare Calendar Read",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        200,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "boolean": [
+            {
+              "value1": "={{ $json.success === false }}",
+              "value2": true
+            }
+          ]
+        }
+      },
+      "id": "t4c-ifprep",
+      "name": "Prepare Failed?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [
+        380,
+        -120
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const r = $input.first().json;\nreturn [{ json: {\n  success: false,\n  error: r.error_code || r.error || 'ERROR',\n  message: r.error_message || r.message || 'Unknown error',\n  date: r.date !== undefined ? r.date : null,\n  data: null,\n} }];"
+      },
+      "id": "t4c-perr",
+      "name": "Format Input Error",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        560,
+        -220
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": "b1a00000-0000-4000-8000-000000000000",
+        "mode": "once",
+        "options": {}
+      },
+      "id": "t4c-list",
+      "name": "List Logs",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        560,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "boolean": [
+            {
+              "value1": "={{ $json.success === false }}",
+              "value2": true
+            }
+          ]
+        }
+      },
+      "id": "t4c-iflist",
+      "name": "List Failed?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [
+        740,
+        -120
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const r = $input.first().json;\nreturn [{ json: {\n  success: false,\n  error: r.error_code || r.error || 'ERROR',\n  message: r.error_message || r.message || 'Unknown error',\n  date: r.date !== undefined ? r.date : null,\n  data: null,\n} }];"
+      },
+      "id": "t4c-lerr",
+      "name": "Format List Error",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        920,
+        -220
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// FT - get calendar: turn the directory listing into per-date work items for the year/month.\nconst ctx = $('Prepare Calendar Read').first().json;\nconst list = $input.first().json;\nconst year = ctx.year, month = ctx.month;\nconst prefix = month ? `${year}-${String(month).padStart(2, '0')}` : `${year}-`;\nconst dates = (list.logs || [])\n  .map((e) => String(e.name).replace(/\\.ya?ml$/, ''))\n  .filter((d) => /^\\d{4}-\\d{2}-\\d{2}$/.test(d) && d.startsWith(prefix))\n  .sort();\nconst _ctx = { year, month: month || null, total_matched: dates.length };\nif (!dates.length) return [{ json: { __empty: true, _ctx } }];\nreturn dates.map((d) => ({ json: { date: d, _ctx } }));"
+      },
+      "id": "t4c-select",
+      "name": "Select Dates",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        920,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "boolean": [
+            {
+              "value1": "={{ $json.__empty !== true }}",
+              "value2": true
+            }
+          ]
+        }
+      },
+      "id": "t4c-ifempty",
+      "name": "Has Dates?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [
+        1100,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "batchSize": 1,
+        "options": {}
+      },
+      "id": "t4c-loop",
+      "name": "Loop Dates",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        1300,
+        120
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": "t1a-000000000000",
+        "mode": "once",
+        "options": {}
+      },
+      "id": "t4c-getlog",
+      "name": "Call get_daily_log",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        1500,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// FT - get calendar: build a compact entry from a get_daily_log result, or a warning.\nconst r = $input.first().json;\nif (!r.success) {\n  return [{ json: { __warning: true, date: r.date || null, error: r.error || 'ERROR', message: r.message || 'read failed' } }];\n}\nconst e = r.data || {};\nreturn [{ json: {\n  date: e.date,\n  weight: e.weight && e.weight > 0 ? e.weight : null,\n  calories: e.calories || 0,\n  protein: e.protein || 0,\n  steps: e.steps || 0,\n  meal_count: (e.meals || []).length,\n  workout_count: (e.workouts || []).length,\n} }];"
+      },
+      "id": "t4c-entry",
+      "name": "Compute Calendar Entry",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1700,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// FT - get calendar: aggregate per-date results into the final envelope.\nconst first = $input.first().json;\nconst ctx = (first && first._ctx) || {};\nif (first && first.__empty) {\n  return [{ json: { success: true, data: { year: ctx.year || null, month: ctx.month || null, available_dates: [], count: 0, days: [], warnings: [], skipped_count: 0 } } }];\n}\nconst all = $('Compute Calendar Entry').all();\nconst days = [], warnings = [];\nfor (const it of all) {\n  const j = it.json;\n  if (j && j.__warning) warnings.push(`${j.date || 'unknown'}: ${j.error}: ${j.message}`);\n  else if (j && j.date) days.push(j);\n}\ndays.sort((a, b) => a.date.localeCompare(b.date));\nreturn [{ json: { success: true, data: { year: ctx.year || null, month: ctx.month || null, available_dates: days.map((d) => d.date), count: days.length, days, warnings, skipped_count: warnings.length } } }];"
+      },
+      "id": "t4c-agg",
+      "name": "Aggregate Calendar",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1500,
+        -120
+      ]
+    }
+  ],
+  "connections": {
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Prepare Calendar Read",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Calendar Read": {
+      "main": [
+        [
+          {
+            "node": "Prepare Failed?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Failed?": {
+      "main": [
+        [
+          {
+            "node": "Format Input Error",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "List Logs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "List Logs": {
+      "main": [
+        [
+          {
+            "node": "List Failed?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "List Failed?": {
+      "main": [
+        [
+          {
+            "node": "Format List Error",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Select Dates",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Select Dates": {
+      "main": [
+        [
+          {
+            "node": "Has Dates?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has Dates?": {
+      "main": [
+        [
+          {
+            "node": "Loop Dates",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Aggregate Calendar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Dates": {
+      "main": [
+        [
+          {
+            "node": "Call get_daily_log",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Aggregate Calendar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call get_daily_log": {
+      "main": [
+        [
+          {
+            "node": "Compute Calendar Entry",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Compute Calendar Entry": {
+      "main": [
+        [
+          {
+            "node": "Loop Dates",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "t4c-000000000000",
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}

@@ -1,0 +1,355 @@
+{
+  "name": "FT - get history",
+  "nodes": [
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "id": "t3h-trigger",
+      "name": "When Executed by Another Workflow",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// FT - get history: validate inputs, default range, emit a list request.\nconst items = $input.all();\nconst input = (items[0] && items[0].json) || {};\nfunction validDate(v) {\n  if (typeof v !== 'string' || !/^\\d{4}-\\d{2}-\\d{2}$/.test(v)) return false;\n  const p = v.split('-').map(Number);\n  const d = new Date(Date.UTC(p[0], p[1] - 1, p[2]));\n  return d.getUTCFullYear() === p[0] && d.getUTCMonth() === p[1] - 1 && d.getUTCDate() === p[2];\n}\nconst startRaw = input.start_date, endRaw = input.end_date;\nif (startRaw != null && !validDate(startRaw)) return [{ json: { success: false, error: 'INVALID_INPUT', message: 'start_date must be YYYY-MM-DD.' } }];\nif (endRaw != null && !validDate(endRaw)) return [{ json: { success: false, error: 'INVALID_INPUT', message: 'end_date must be YYYY-MM-DD.' } }];\nif (startRaw && endRaw && startRaw > endRaw) return [{ json: { success: false, error: 'INVALID_INPUT', message: 'start_date must be <= end_date.' } }];\nconst limitRaw = input.limit;\nconst limit = (limitRaw === undefined || limitRaw === null) ? 30 : Number(limitRaw);\nif (!Number.isInteger(limit) || limit < 1 || limit > 365) return [{ json: { success: false, error: 'INVALID_INPUT', message: 'limit must be 1..365.' } }];\nconst today = $now.format('YYYY-MM-DD');\nlet start = startRaw;\nif (!start) { start = new Date(Date.now() - 30 * 86400000).toISOString().slice(0, 10); }\nconst end = endRaw || today;\nreturn [{ json: { mode: 'list', path: 'logs', start_date: start, end_date: end, limit } }];"
+      },
+      "id": "t3h-prepare",
+      "name": "Prepare History Read",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        200,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "boolean": [
+            {
+              "value1": "={{ $json.success === false }}",
+              "value2": true
+            }
+          ]
+        }
+      },
+      "id": "t3h-ifprep",
+      "name": "Prepare Failed?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [
+        380,
+        -120
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const r = $input.first().json;\nreturn [{ json: {\n  success: false,\n  error: r.error_code || r.error || 'ERROR',\n  message: r.error_message || r.message || 'Unknown error',\n  date: r.date !== undefined ? r.date : null,\n  data: null,\n} }];"
+      },
+      "id": "t3h-perr",
+      "name": "Format Input Error",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        560,
+        -220
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": "b1a00000-0000-4000-8000-000000000000",
+        "mode": "once",
+        "options": {}
+      },
+      "id": "t3h-list",
+      "name": "List Logs",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        560,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "boolean": [
+            {
+              "value1": "={{ $json.success === false }}",
+              "value2": true
+            }
+          ]
+        }
+      },
+      "id": "t3h-iflist",
+      "name": "List Failed?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [
+        740,
+        -120
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const r = $input.first().json;\nreturn [{ json: {\n  success: false,\n  error: r.error_code || r.error || 'ERROR',\n  message: r.error_message || r.message || 'Unknown error',\n  date: r.date !== undefined ? r.date : null,\n  data: null,\n} }];"
+      },
+      "id": "t3h-lerr",
+      "name": "Format List Error",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        920,
+        -220
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// FT - get history: turn the directory listing into per-date work items (most-recent `limit`).\nconst ctx = $('Prepare History Read').first().json;\nconst list = $input.first().json;\nconst start = ctx.start_date, end = ctx.end_date, limit = ctx.limit;\nconst all = (list.logs || [])\n  .map((e) => ({ date: String(e.name).replace(/\\.ya?ml$/, ''), path: e.path }))\n  .filter((e) => /^\\d{4}-\\d{2}-\\d{2}$/.test(e.date))\n  .filter((e) => (!start || e.date >= start) && (!end || e.date <= end))\n  .sort((a, b) => a.date.localeCompare(b.date));\nconst total = all.length;\nconst selected = all.slice(-limit);\nconst _ctx = { start_date: start, end_date: end, limit, total_matched: total };\nif (!selected.length) return [{ json: { __empty: true, _ctx } }];\nreturn selected.map((e) => ({ json: { date: e.date, path: e.path, _ctx } }));"
+      },
+      "id": "t3h-select",
+      "name": "Select Dates",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        920,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "boolean": [
+            {
+              "value1": "={{ $json.__empty !== true }}",
+              "value2": true
+            }
+          ]
+        }
+      },
+      "id": "t3h-ifempty",
+      "name": "Has Dates?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [
+        1100,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "batchSize": 1,
+        "options": {}
+      },
+      "id": "t3h-loop",
+      "name": "Loop Dates",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        1300,
+        120
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": "t1a-000000000000",
+        "mode": "once",
+        "options": {}
+      },
+      "id": "t3h-getlog",
+      "name": "Call get_daily_log",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        1500,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// FT - get history: build a compact entry from a get_daily_log result, or a warning.\nconst r = $input.first().json;\nif (!r.success) {\n  return [{ json: { __warning: true, date: r.date || null, error: r.error || 'ERROR', message: r.message || 'read failed' } }];\n}\nconst e = r.data || {};\nreturn [{ json: {\n  date: e.date,\n  weight: e.weight && e.weight > 0 ? e.weight : null,\n  calories: e.calories || 0,\n  calories_target: e.caloriesTarget || 0,\n  protein: e.protein || 0,\n  protein_target: e.proteinTarget || 0,\n  water: e.water || 0,\n  steps: e.steps || 0,\n  steps_goal: e.stepsGoal || 0,\n  workout_calories: e.workoutCalories || 0,\n  meal_count: (e.meals || []).length,\n  workout_count: (e.workouts || []).length,\n  net_calories: e.netCalories !== undefined ? e.netCalories : (e.calories || 0) - (e.workoutCalories || 0),\n} }];"
+      },
+      "id": "t3h-entry",
+      "name": "Compute History Entry",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1700,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// FT - get history: aggregate per-date results into the final envelope.\nconst first = $input.first().json;\nconst ctx = (first && first._ctx) || {};\nif (first && first.__empty) {\n  return [{ json: { success: true, data: { start_date: ctx.start_date || null, end_date: ctx.end_date || null, limit: ctx.limit || 0, total_matched: 0, days: [], warnings: [], skipped_count: 0 } } }];\n}\nconst all = $('Compute History Entry').all();\nconst days = [], warnings = [];\nfor (const it of all) {\n  const j = it.json;\n  if (j && j.__warning) warnings.push(`${j.date || 'unknown'}: ${j.error}: ${j.message}`);\n  else if (j && j.date) days.push(j);\n}\ndays.sort((a, b) => a.date.localeCompare(b.date));\nreturn [{ json: { success: true, data: { start_date: ctx.start_date || null, end_date: ctx.end_date || null, limit: ctx.limit || 0, total_matched: ctx.total_matched !== undefined ? ctx.total_matched : days.length, days, warnings, skipped_count: warnings.length } } }];"
+      },
+      "id": "t3h-agg",
+      "name": "Aggregate History",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1500,
+        -120
+      ]
+    }
+  ],
+  "connections": {
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Prepare History Read",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare History Read": {
+      "main": [
+        [
+          {
+            "node": "Prepare Failed?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Failed?": {
+      "main": [
+        [
+          {
+            "node": "Format Input Error",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "List Logs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "List Logs": {
+      "main": [
+        [
+          {
+            "node": "List Failed?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "List Failed?": {
+      "main": [
+        [
+          {
+            "node": "Format List Error",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Select Dates",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Select Dates": {
+      "main": [
+        [
+          {
+            "node": "Has Dates?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has Dates?": {
+      "main": [
+        [
+          {
+            "node": "Loop Dates",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Aggregate History",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Dates": {
+      "main": [
+        [
+          {
+            "node": "Call get_daily_log",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Aggregate History",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call get_daily_log": {
+      "main": [
+        [
+          {
+            "node": "Compute History Entry",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Compute History Entry": {
+      "main": [
+        [
+          {
+            "node": "Loop Dates",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "t3h-000000000000",
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}

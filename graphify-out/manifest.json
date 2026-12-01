@@ -162,9 +162,9 @@
     "semantic_hash": ""
   },
   "docs/agent-tools.md": {
-    "mtime": 1796096109.1773305,
-    "seen": 1796124608.664868,
-    "ast_hash": "acd25955e96b757ef2a18929a4d6057f",
+    "mtime": 1796127697.044537,
+    "seen": 1796130327.0970595,
+    "ast_hash": "a6e9e31a030e453c2e951aa14fcd35a2",
     "semantic_hash": ""
   },
   "docs/telegram-examples.md": {
@@ -174,20 +174,20 @@
     "semantic_hash": ""
   },
   "n8n/workflows/fittrack_github_read.json": {
-    "mtime": 1796099403.7225099,
-    "seen": 1796124608.6648178,
-    "ast_hash": "3a7b4c01de3725d26b9e3fc0e2cb6994",
+    "mtime": 1796125229.7435346,
+    "seen": 1796130327.097033,
+    "ast_hash": "5acff9c9a1e8ca2a6cea5818452181ea",
     "semantic_hash": ""
   },
   "n8n/workflows/fittrack_github_write.json": {
-    "mtime": 1796099403.7231002,
-    "seen": 1796124608.6648204,
+    "mtime": 1796125229.74419,
+    "seen": 1796130327.0970345,
     "ast_hash": "4f5f017852c60aad189dd6b8669990e5",
     "semantic_hash": ""
   },
   "n8n/workflows/fittrack_yaml.json": {
-    "mtime": 1796099403.7228634,
-    "seen": 1796124608.664823,
+    "mtime": 1796125229.7437224,
+    "seen": 1796130327.0970354,
     "ast_hash": "a5ede1732e343a1bec21f70dea08079d",
     "semantic_hash": ""
   },
@@ -198,9 +198,9 @@
     "semantic_hash": ""
   },
   "tests/workflow_harness.mjs": {
-    "mtime": 1796099836.4670503,
-    "seen": 1796124608.6648517,
-    "ast_hash": "1802f7eda2b300c8a3a0d564a6055dc7",
+    "mtime": 1796127098.9503267,
+    "seen": 1796130327.0970514,
+    "ast_hash": "5a699328b56618ef4163a7ccb1bebabf",
     "semantic_hash": ""
   },
   "docs/phase-3a-test-report.md": {
@@ -222,15 +222,81 @@
     "semantic_hash": ""
   },
   "docs/workflow-migration.md": {
-    "mtime": 1796099787.191379,
-    "seen": 1796124608.66489,
-    "ast_hash": "7f6d9067240a9a02f3e59e9f7857360a",
+    "mtime": 1796127741.441147,
+    "seen": 1796130327.0970757,
+    "ast_hash": "46d7e8193b70c227665239d53307b5ab",
     "semantic_hash": ""
   },
   "docs/workflow-yaml-parse-serialize.md": {
     "mtime": 1796099730.357605,
     "seen": 1796124608.6648924,
     "ast_hash": "aaa673e189fbc813f14afb98dbce2f05",
+    "semantic_hash": ""
+  },
+  "n8n/workflows/fittrack_get_calendar.json": {
+    "mtime": 1796127267.2501473,
+    "seen": 1796130327.0970263,
+    "ast_hash": "a376529c81f3effc9270d4bcf5a46d81",
+    "semantic_hash": ""
+  },
+  "n8n/workflows/fittrack_get_daily_log.json": {
+    "mtime": 1796127267.2485213,
+    "seen": 1796130327.097028,
+    "ast_hash": "6834fe397c0fa524e12aa21e4bb72723",
+    "semantic_hash": ""
+  },
+  "n8n/workflows/fittrack_get_history.json": {
+    "mtime": 1796127267.2496417,
+    "seen": 1796130327.0970294,
+    "ast_hash": "4f44eed7f6adc145e2c0163320a05727",
+    "semantic_hash": ""
+  },
+  "n8n/workflows/fittrack_get_summary.json": {
+    "mtime": 1796127267.2490995,
+    "seen": 1796130327.0970306,
+    "ast_hash": "c6838bc76341cedd0bc556ab799a6415",
+    "semantic_hash": ""
+  },
+  "tests/phase3b_harness.mjs": {
+    "mtime": 1796127262.0475633,
+    "seen": 1796130327.0970452,
+    "ast_hash": "9d37c66518ffc1a55cbe634fa234102c",
+    "semantic_hash": ""
+  },
+  "tests/test_phase3b.py": {
+    "mtime": 1796127141.2979074,
+    "seen": 1796130327.0970488,
+    "ast_hash": "dc32efeb35cca1345a30b536ce95c41d",
+    "semantic_hash": ""
+  },
+  "docs/phase-3b-test-report.md": {
+    "mtime": 1796127754.8203309,
+    "seen": 1796130327.097062,
+    "ast_hash": "afadc413b71730f299d1223a8bcc53cb",
+    "semantic_hash": ""
+  },
+  "docs/workflow-get-calendar.md": {
+    "mtime": 1796127152.4470603,
+    "seen": 1796130327.0970683,
+    "ast_hash": "d730831c357d4dd6d259e75f4ee7c957",
+    "semantic_hash": ""
+  },
+  "docs/workflow-get-daily-log.md": {
+    "mtime": 1796126246.2626364,
+    "seen": 1796130327.0970695,
+    "ast_hash": "10b132de891519840c241218fd13857f",
+    "semantic_hash": ""
+  },
+  "docs/workflow-get-history.md": {
+    "mtime": 1796127152.4430604,
+    "seen": 1796130327.097071,
+    "ast_hash": "1378a1480405452fffaa693a9cd7f883",
+    "semantic_hash": ""
+  },
+  "docs/workflow-get-summary.md": {
+    "mtime": 1796127152.4420602,
+    "seen": 1796130327.097072,
+    "ast_hash": "28df292b3ffc237817da6b8bd5cbcf44",
     "semantic_hash": ""
   }
 }

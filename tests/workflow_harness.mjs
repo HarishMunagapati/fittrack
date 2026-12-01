@@ -99,9 +99,9 @@ ok('parse echoes sha', result.success && result.sha === 'a'.repeat(40), result);
 // --- GitHub read -----------------------------------------------------------
 
 let context = readContext({ date: '2026-11-29' });
-ok('read builds file URL', context.api_url === 'https://api.github.com/repos/HarishMunagapati/fittrack/contents/logs/2026-11-29.yaml?ref=master' && context.date === '2026-11-29', context);
+ok('read builds file URL', context.api_url === 'https://api.github.com/repos/HarishMunagapati/fittrack/contents/logs/2026-11-29.yaml?per_page=100&ref=master' && context.date === '2026-11-29', context);
 context = readContext({ mode: 'list', path: 'logs' });
-ok('read builds list URL', context.mode === 'list' && context.api_url.includes('/contents/logs?ref=master'), context);
+ok('read builds list URL', context.mode === 'list' && context.api_url.includes('/contents/logs?per_page=100&ref=master'), context);
 ok('read rejects traversal', readContext({ path: '../profile.yaml' }).error_code === 'INVALID_INPUT');
 ok('read rejects invalid date', readContext({ date: '2026-02-30' }).error_code === 'INVALID_INPUT');
 
