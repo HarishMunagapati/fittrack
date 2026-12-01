@@ -184,7 +184,14 @@ Append a new meal to the day's log.
 None (but echoes parsed meal for implicit confirmation).
 
 ### Idempotency
-Not naturally idempotent; repeated calls append duplicate meals. Future: accept optional `idempotency_key` to deduplicate.
+**Not naturally idempotent.** Repeated calls append duplicate meals.
+**Idempotency strategy (design):** Tools accept an optional `idempotency_key` (string). When provided:
+- Tool reads current log and checks if a meal with `idempotency_key` as `source_message_id` (stored in meal metadata or a separate mapping) already exists.
+- If found, returns the existing meal instead of creating a new one.
+- The `idempotency_key` should be the Telegram `message_id` (unique per message) combined with chat ID.
+- State storage: SQLite table `idempotency_keys (key TEXT PRIMARY KEY, meal_id TEXT, created_at TIMESTAMP)` — **not implemented in this phase; documented for Phase 3**.
+
+**Immediate mitigation (Phase 2):** n8n Telegram trigger uses `update_id` offset to deduplicate within the same poll window. Single execution limit (`N8N_CONCURRENCY_PRODUCTION_LIMIT=1`) prevents overlapping polls from overwriting each other.
 
 ### Example
 ```json
@@ -270,6 +277,7 @@ At least one mutable field must be provided.
 
 ### Idempotency
 Idempotent for same input (same fields → same result).
+**Idempotency key support (design):** Accept optional `idempotency_key`. If the same key is used for a repeated edit request, return the previous result instead of re-applying. State storage as described for `add_meal`.
 
 ### Example
 ```json
@@ -339,6 +347,7 @@ Remove a meal by ID.
 
 ### Idempotency
 Idempotent (deleting already-deleted meal → `NOT_FOUND`).
+**Idempotency key support (design):** Accept optional `idempotency_key`. If the same key is used for a repeated delete request for an already-deleted meal, return the previous successful result instead of `NOT_FOUND`.
 
 ### Example
 ```json
@@ -354,15 +363,17 @@ Idempotent (deleting already-deleted meal → `NOT_FOUND`).
 ## 5. undo_last_meal
 
 ### Purpose
-Remove the most recently added meal for today (by order in YAML).
+Remove a specific meal identified by the original operation that added it, not merely "the last meal in the YAML".
 
 ### Input Schema
 ```json
 {
   "type": "object",
   "properties": {
-    "date": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$", "description": "Default: today" }
+    "date": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$", "description": "Default: today" },
+    "meal_id": { "type": "string", "minLength": 1, "description": "ID of the meal to undo. Required for safety." }
   },
+  "required": ["meal_id"],
   "additionalProperties": false
 }
 ```
@@ -388,30 +399,33 @@ Remove the most recently added meal for today (by order in YAML).
 ```
 
 ### Validation Rules
-- At least one meal must exist for the day.
+- `meal_id` must exist in that day's meals.
 
 ### GitHub Behavior
 1. Read log.
-2. Remove last element of `meals` array.
-3. Recompute totals.
-4. Write YAML.
-5. Trigger photo cleanup for that meal's images.
+2. Find meal by `meal_id`.
+3. Remove that specific meal.
+4. Recompute totals.
+5. Write YAML.
+6. Trigger photo cleanup for that meal's images.
 
 ### Error Cases
 | Code | Condition |
 |------|-----------|
-| `EMPTY_LOG` | No meals to undo. |
+| `NOT_FOUND` | Meal ID not found in that day. |
+| `VALIDATION_ERROR` | `meal_id` not provided. |
 
 ### Confirmation
-**Required.** "Undo last meal (X)?"
+**Required.** "Undo meal X (category, time)?"
 
 ### Idempotency
-Not idempotent (each call removes the new last meal). Safe for repeated "undo" intent.
+Idempotent for same `meal_id` (deleting already-deleted meal → `NOT_FOUND`, but with idempotency key returns previous result).
+**Legacy compatibility:** If a meal has no `id` (historical), the agent must resolve it by position/category/time match with user clarification before calling this tool. The tool itself requires `meal_id`.
 
 ### Example
 ```json
 // Input
-{ "date": "2026-11-27" }
+{ "date": "2026-11-27", "meal_id": "meal_20261127_004" }
 
 // Output
 { "success": true, "data": { "deleted_meal_id": "meal_20261127_004", "deleted_meal_category": "Snacks", "day_totals": { "calories": 1500, "protein": 106, "net_calories": 1150 } } }
@@ -477,6 +491,7 @@ None.
 
 ### Idempotency
 `total` is idempotent; `amount` is not.
+**Idempotency key support (design):** Accept optional `idempotency_key`. For `amount` operations, deduplicate based on key.
 
 ### Example
 ```json
@@ -536,6 +551,7 @@ At least one field required.
 ### Validation Rules
 - Numeric fields non-negative.
 - `steps_goal` ≥ 1.
+- Booleans and fractions rejected for integer fields.
 
 ### GitHub Behavior
 1. Read log.
@@ -546,7 +562,7 @@ At least one field required.
 ### Error Cases
 | Code | Condition |
 |------|-----------|
-| `VALIDATION_ERROR` | Invalid numeric value. |
+| `VALIDATION_ERROR` | Invalid numeric value (boolean, fraction for integer field, negative). |
 | `NO_CHANGES` | No fields provided. |
 
 ### Confirmation
@@ -626,6 +642,7 @@ None (echoes parsed workout).
 
 ### Idempotency
 Not idempotent; repeated calls append duplicates.
+**Idempotency key support (design):** Accept optional `idempotency_key`.
 
 ### Example
 ```json
@@ -686,13 +703,20 @@ For `custom`, both `start_date` and `end_date` required.
 }
 ```
 
-Adherence = percentage of days meeting target.
+**Adherence definition:** Percentage of days in the period where the daily value meets or exceeds the target for that day.
+- **Calorie adherence**: Days where `netCalories` ≤ `caloriesTarget` (or `calories` ≤ `caloriesTarget` if no workouts).
+- **Protein adherence**: Days where `protein` ≥ `proteinTarget`.
+- **Water adherence**: Days where `water` ≥ `waterTarget`.
+- **Steps adherence**: Days where `steps` ≥ `stepsGoal`.
 
 ### Validation Rules
 - Period valid; custom dates valid and ordered.
 
 ### GitHub Behavior
-Reads `data.json` (generated by `build.py`) — **no YAML read needed**.
+**Authoritative reporting strategy (design):**
+- **Preferred:** Read relevant YAML files directly from GitHub (`logs/*.yaml`), parse and calculate summaries deterministically in the workflow. This avoids relying on `data.json` freshness.
+- **Fallback:** Use `data.json` (generated by `build.py`) for website integration or reporting only when its freshness is established (e.g., after a successful build).
+- The tool should not assume `data.json` is immediately updated after a GitHub YAML write.
 
 ### Error Cases
 | Code | Condition |
@@ -757,7 +781,7 @@ Each item matches `get_daily_log` entry (or subset if `fields` provided).
 - Dates valid and ordered.
 
 ### GitHub Behavior
-Reads `data.json`.
+Same authoritative reporting strategy as `get_summary`: prefer reading YAML directly from GitHub, fall back to `data.json` when freshness is established.
 
 ### Error Cases
 | Code | Condition |
@@ -795,7 +819,7 @@ Return a month view showing which days have logs.
 {
   "type": "object",
   "properties": {
-    "success": { "type": "boolean", "const": true },
+    "success": { "type": "boolean", const: true },
     "data": {
       "type": "object",
       "properties": {
@@ -828,7 +852,7 @@ Return a month view showing which days have logs.
 - Valid year/month.
 
 ### GitHub Behavior
-Reads `data.json`.
+Same authoritative reporting strategy as `get_summary`.
 
 ### Error Cases
 | Code | Condition |
@@ -849,17 +873,79 @@ Read-only.
 |------|-------------|
 | Meal = collection of food items | Tools operate on whole meal objects. |
 | Meal ID identifies meal, not food item | `add_meal` generates one ID per meal. |
-| Meal IDs optional in legacy | `edit_meal`/`delete_meal` require ID; legacy meals without ID must be addressed by position or user clarification. |
+| Meal IDs optional in legacy | `edit_meal`/`delete_meal`/`undo_last_meal` require ID; legacy meals without ID must be addressed by position or user clarification. |
 | New meals get deterministic IDs | `meal_YYYYMMDD_NNN` where NNN is 1-based index of meals that day after addition. |
 | Parallel arrays preserved | Tools accept/return `items`, `portion`, `calories`, `protein` arrays. |
 | No silent nutrition fabrication | Missing `calories`/`protein` → 0; not estimated. |
 | Partial nutrition allowed | Omit arrays entirely → defaults to 0 per item. Provide arrays → must match `items` length. |
+| Meal category consistency | Both `Snack` and `Snacks` accepted as-is (historical compatibility). No normalization. |
+
+## Confirmation Lifecycle (Design for Phase 3)
+
+The LLM must not be the enforcement mechanism for destructive-operation confirmation. A deterministic confirmation lifecycle:
+
+1. **Read** the current daily log from GitHub.
+2. **Prepare** a proposed change (diff).
+3. **Generate** a unique pending operation ID (e.g., `op_YYYYMMDD_HHMMSS_XXX`).
+4. **Store** the operation with:
+   - Telegram `chat_id`
+   - Target `date`
+   - Operation type (`edit_meal`, `delete_meal`, `undo_last_meal`, `add_workout`, etc.)
+   - Target `meal_id` (or workout index)
+   - Expiry timestamp (e.g., 30 minutes)
+   - Original GitHub file SHA (for concurrency detection)
+   - Proposed change payload
+4. **Present** the proposed change to the user.
+5. **Accept** confirmation only for the corresponding pending operation ID.
+6. **Recheck** the current GitHub file before applying the operation (fetch latest SHA).
+7. **Reject** or request renewed confirmation if the underlying file has changed (SHA mismatch).
+8. **Mark** the pending operation completed or expired.
+
+**Actions requiring confirmation (minimum):**
+- Deleting a meal (`delete_meal`)
+- Editing a meal (`edit_meal`)
+- Undoing a meal (`undo_last_meal`)
+- Any operation that overwrites existing data (e.g., `update_metrics` with weight change could be considered)
+
+**State storage:** SQLite table `pending_operations (id TEXT PRIMARY KEY, chat_id TEXT, date TEXT, type TEXT, target_id TEXT, payload JSON, github_sha TEXT, expires_at TIMESTAMP, status TEXT)` — **not implemented in this phase; documented for Phase 3**.
+
+## Legacy Meal Handling
+
+Historical logs contain meals without IDs.
+
+- **Historical meals do not need to be rewritten.**
+- **New meals** receive IDs through deterministic workflow logic (`meal_YYYYMMDD_NNN`).
+- **Legacy meals** must be identified unambiguously before editing or deleting:
+  - Agent resolves by (category, time) match; if ambiguous, asks user to clarify.
+  - A stable ID may be assigned during the first successful mutation (e.g., `edit_meal` on a legacy meal assigns it an ID).
+- **Ambiguous meal selection** must result in clarification, not a guessed selection.
+
+## Reporting Strategy
+
+The website JSON (`data.json`) is generated asynchronously by GitHub Actions after YAML changes.
+
+**Do not assume `data.json` is immediately updated after a GitHub YAML write.**
+
+**Authoritative reporting strategy:**
+- Reporting tools (`get_summary`, `get_history`, `get_calendar`) read relevant YAML files directly from GitHub (`logs/*.yaml`).
+- Calculate summaries deterministically in the workflow (replicating `build.py` logic).
+- Use `data.json` for website integration or reporting only when its freshness is established (e.g., after a successful build webhook confirms regeneration).
+
+**Output schema alignment with `build.py`:**
+- `workoutCalories` (sum of workout calories)
+- `netCalories` (food calories − workout calories)
+- Target field naming: `caloriesTarget`, `proteinTarget`, `carbsTarget`, `fatTarget`, `waterTarget`, `stepsGoal` (camelCase in JSON output)
+- Weight and net calorie availability: present in every entry (0 if not logged)
+- Daily summary calculations: use meal sums when meals exist; top-level totals only as fallback
+- Historical adherence calculations: percentage of days meeting target (as defined in `get_summary`)
+
+**Do not invent reporting metrics that cannot be calculated from the available fields.**
 
 ## Open Questions
 
-1. **Legacy meal editing**: How should the agent edit a meal that has no ID? Options: (a) by position (index), (b) by category+time match, (c) ask user to add ID first.
-2. **Meal ID scheme**: `meal_YYYYMMDD_NNN` is simple but changes if meals are reordered. Alternative: hash of content or UUIDv7.
-3. **Idempotency keys**: Should mutating tools accept a client-provided key for deduplication?
-4. **Photo attachment flow**: `add_meal` with `image` assumes photo already uploaded. Separate photo-upload tool needed?
-5. **Profile updates**: No tool for editing `profile.yaml` yet. Add `update_profile`?
-6. **Timezone**: All dates use workflow timezone. Document clearly.
+1. **Legacy meal editing**: How should the agent edit a meal that has no ID? Options: (a) by position (index), (b) by category+time match, (c) ask user to add ID first. **Resolved:** Agent resolves by category+time with clarification; first mutation assigns ID.
+2. **Meal ID scheme**: `meal_YYYYMMDD_NNN` is simple but changes if meals are reordered. Alternative: hash of content or UUIDv7. **Deferred to Phase 3.**
+3. **Idempotency keys**: Should mutating tools accept a client-provided key for deduplication? **Designed; implementation in Phase 3.**
+4. **Photo attachment flow**: `add_meal` with `image` assumes photo already uploaded. Separate photo-upload tool needed? **Existing workflow handles this.**
+5. **Profile updates**: No tool for editing `profile.yaml` yet. Add `update_profile`? **Future enhancement.**
+6. **Timezone**: All dates use workflow timezone. Document clearly. **Workflow timezone must match user.**

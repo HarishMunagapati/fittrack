@@ -24,10 +24,18 @@ ACTIVITY = {
 def number(value, name, kind, minimum, errors, default=0):
     if value is None:
         return default
+    # Reject booleans for all numeric fields (consistent with meal nutrition validation)
+    if isinstance(value, bool):
+        errors.append(f"{name} must be a number, not boolean")
+        return default
     try:
         n = kind(value)
     except (TypeError, ValueError):
         errors.append(f"{name} must be a number")
+        return default
+    # For integer fields, reject fractional values (consistent with meal nutrition validation)
+    if kind is int and not isinstance(value, str) and value != n:
+        errors.append(f"{name} must be an integer")
         return default
     if n < minimum:
         errors.append(f"{name} must be >= {minimum}")

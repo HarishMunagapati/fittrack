@@ -14,17 +14,17 @@ resting_hr: 0             # bpm
 
 # Hydration
 water: 0                  # litres consumed
-water_target: 0           # litres target (0 = use profile computed)
+# water_target: 0         # litres target (0 = use profile computed)
 
 # Nutrition totals (optional; if meals exist, sums from meals take precedence)
 calories: 0               # kcal
-calories_target: 0        # kcal (0 = use profile computed)
+# calories_target: 0      # kcal (0 = use profile computed TDEE)
 protein: 0                # g
-protein_target: 0         # g (0 = use profile computed)
+# protein_target: 0       # g (0 = use profile computed)
 carbs: 0                  # g
-carbs_target: 0           # g (0 = use profile computed)
+# carbs_target: 0         # g (0 = use profile computed)
 fat: 0                    # g
-fat_target: 0             # g (0 = use profile computed)
+# fat_target: 0           # g (0 = use profile computed)
 
 # Steps
 steps: 0                  # count
@@ -36,30 +36,14 @@ steps_goal: 10000         # count
 # Omitted portion/calories/protein default to ""/0 per food item.
 # If arrays are present, they must match the items count.
 # Scalar values for items/portion/calories/protein are auto-wrapped to single-element arrays.
-meals:
-  - category: Breakfast   # Required. e.g., Breakfast, Lunch, Dinner, Snack, Post-workout
-    time: "HH:MM"         # Optional. 24-hour format. YAML parses bare 12:30 as sexagesimal int.
-    id: ""                # Optional. Unique non-empty string within this day.
-    items: []             # Required if meal exists. Food names.
-    portion: []           # Optional. Defaults to "" per item.
-    calories: []          # Optional. Defaults to 0 per item. Must be non-negative integers.
-    protein: []           # Optional. Defaults to 0 per item. Must be non-negative integers.
-    image: ""             # Optional. Pipe-delimited paths for multiple photos.
+meals: []
 
 # Activities (optional list of metric entries)
 # If omitted, a Steps row is generated from steps/steps_goal.
-activities:
-  - metric: ""            # Required. e.g., Steps, Distance, Active Time
-    achieved: ""          # Required. Formatted string with units.
-    target: ""            # Optional. Formatted string with units.
-    details: ""           # Optional. Free text.
+activities: []
 
 # Workouts (optional list)
-workouts:
-  - exercise: ""          # Required. Name of exercise.
-    duration: ""          # Optional. Minutes or formatted string.
-    intensity: ""         # Optional. Description.
-    calories: 0           # Optional. Burned calories (integer).
+workouts: []
 
 # Notes (optional free text)
 notes: ""

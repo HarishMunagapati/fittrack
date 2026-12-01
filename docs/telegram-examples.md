@@ -211,15 +211,15 @@ Delete my snack
 - Target: today's Snack meal (category match)
 
 **Agent confirmation:**
-> "Delete Snack (16:00) — Greek Yogurt + Almonds, 260 kcal, 21g protein? Reply 'yes' to confirm."
+> "Delete Snack (16:00) — Greek Yogurt + Almonds, 260 kcal, 21g protein? Reply 'yes <operation_id>' to confirm."
 
-**User:** `yes`
+**User:** `yes op_20261127_123456_abc`
 
 **Tool called:** `delete_meal`
 
 **Tool input:**
 ```json
-{ "meal_id": "meal_20261127_004" }
+{ "meal_id": "meal_20261127_004", "idempotency_key": "msg_12345" }
 ```
 
 **Tool result:**
@@ -501,10 +501,10 @@ Which one? Reply with 1 or 2.
 **Bot reply:**
 ```
 Delete Breakfast (08:15) — Oats + Banana, 415 kcal, 12g protein?
-Reply 'yes' to confirm.
+Reply 'yes op_20261127_123456_abc' to confirm.
 ```
 
-**User:** `yes`
+**User:** `yes op_20261127_123456_abc`
 
 **Tool called:** `delete_meal` → result → bot confirms deletion.
 
@@ -522,7 +522,7 @@ Reply 'yes' to confirm.
 
 **Current mitigation:** Single execution limit (`N8N_CONCURRENCY_PRODUCTION_LIMIT=1`) + poll offset prevents most duplicates.
 
-**Future improvement:** Tools accept `idempotency_key` (e.g., `message_id`) → `add_meal` checks if meal with that key already logged today → returns existing meal instead of creating new.
+**Future improvement (Phase 3):** Tools accept `idempotency_key` (e.g., `message_id`) → `add_meal` checks if meal with that key already logged today → returns existing meal instead of creating new.
 
 ---
 
@@ -573,17 +573,86 @@ Edit yesterday's lunch: chicken 300cal 45g
 - Target: 2026-11-26, category Lunch.
 - That meal has no `id` (legacy).
 
-**Current limitation:** `edit_meal` requires `meal_id`.
+**Agent behavior (deterministic):**
+> "That meal doesn't have an ID yet. I found one Lunch meal on 2026-11-26 at 12:30. Is that the one? Reply 'yes' to confirm, or I can assign it an ID first."
 
-**Agent workaround (until `update_profile` or ID-less edit):**
-> "That meal doesn't have an ID yet. I can't edit it directly. Options:
-> 1. Delete and re-add: 'Delete lunch' then 'Lunch: chicken 300cal 45g'
-> 2. Add ID manually to the YAML file, then I can edit it.
-> Which would you prefer?"
+**User:** `yes`
 
-**User:** `1`
+**Agent calls:** `edit_meal` (tool assigns ID `meal_20261126_002` during mutation) → result → bot confirms edit.
 
-**Agent calls:** `delete_meal` (by position/category match in agent logic) → `add_meal`.
+**Note:** The tool assigns a stable ID to the legacy meal during the first successful mutation. Subsequent edits use that ID.
+
+---
+
+## 16. Undo a Specific Meal (Safe Undo)
+
+**User:**
+```
+/undo
+```
+
+**Agent interpretation:**
+- Intent: `undo_last_meal`
+- But the tool now requires explicit `meal_id` for safety.
+
+**Agent behavior:**
+> "Which meal would you like to undo? Here are today's meals:
+> 1) Breakfast 08:15 — Oats + Banana (415 kcal)
+> 2) Lunch 12:30 — Chicken + Rice (650 kcal)
+> 3) Snack 16:00 — Yogurt + Almonds (260 kcal)
+> Reply with the number, or 'cancel'."
+
+**User:** `3`
+
+**Bot reply:**
+```
+Undo Snack (16:00) — Yogurt + Almonds, 260 kcal, 21g protein?
+Reply 'yes op_20261127_123456_xyz' to confirm.
+```
+
+**User:** `yes op_20261127_123456_xyz`
+
+**Tool called:** `undo_last_meal` with `meal_id: "meal_20261127_003"`
+
+**Tool result:**
+```json
+{
+  "success": true,
+  "data": {
+    "deleted_meal_id": "meal_20261127_003",
+    "deleted_meal_category": "Snack",
+    "day_totals": { "calories": 1500, "protein": 106, "net_calories": 1150 }
+  }
+}
+```
+
+**Bot reply:**
+```
+↩️ Undid Snack (16:00)
+Day total: 1,500 kcal | 106g protein
+Net after workouts: 1,150 kcal
+```
+
+---
+
+## 17. Concurrent Modification Detection
+
+**Scenario:** User confirms an edit, but another process (or another user message) modified the log in the meantime.
+
+**Agent confirmation:**
+> "Edit Breakfast (08:15) — Oats: 300→310 kcal? Reply 'yes op_20261127_123456_abc' to confirm."
+
+**User:** `yes op_20261127_123456_abc`
+
+**Tool behavior:** Re-reads GitHub file. If SHA changed since confirmation was stored:
+```
+{ "success": false, "error": "CONCURRENT_MODIFICATION", "message": "The log was modified since you confirmed. Please review and confirm again." }
+```
+
+**Bot reply:**
+```
+⚠️ The log was modified while you were confirming. Please check the current state and try again.
+```
 
 ---
 
@@ -592,9 +661,9 @@ Edit yesterday's lunch: chicken 300cal 45g
 | Tool | Confirmation | Trigger |
 |------|--------------|---------|
 | `add_meal` | No | — |
-| `edit_meal` | Yes | Destructive modification |
-| `delete_meal` | Yes | Deletion |
-| `undo_last_meal` | Yes | Deletion |
+| `edit_meal` | **Yes** | Destructive modification |
+| `delete_meal` | **Yes** | Deletion |
+| `undo_last_meal` | **Yes** | Deletion |
 | `log_water` | No | — |
 | `update_metrics` | No | — |
 | `add_workout` | No | — |
@@ -613,3 +682,5 @@ Edit yesterday's lunch: chicken 300cal 45g
 | `EMPTY_LOG` | "No meals to undo today." |
 | `GITHUB_ERROR` | "Sync issue with GitHub. I'll retry automatically." |
 | `PARSE_ERROR` | "The log file has errors. Run `build.py` to see details." |
+| `CONCURRENT_MODIFICATION` | "The log was modified since you confirmed. Please review and confirm again." |
+| `CONFIRMATION_EXPIRED` | "Confirmation expired. Please re-request the action." |

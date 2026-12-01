@@ -203,6 +203,81 @@ class BuildTests(unittest.TestCase):
         _, errors = self._parse("2026-11-27.yaml", "date: 2026-11-27\nmeals:\n  - Not a dict\n")
         self.assertIn("2026-11-27 meal 1: meal must be a mapping", errors)
 
+    # Canonical template validation
+    def test_canonical_template_validates_after_date_substitution(self):
+        template = (Path(__file__).resolve().parent.parent / "templates" / "daily-log.yaml").read_text()
+        content = template.replace("YYYY-MM-DD", "2026-11-30")
+        entry, errors = self._parse("2026-11-30.yaml", content)
+        self.assertFalse(errors, f"Canonical template validation errors: {errors}")
+        self.assertEqual(entry["meals"], [])
+        self.assertEqual(entry["activities"], [{"metric": "Steps", "achieved": "0", "target": "10,000", "details": ""}])
+        self.assertEqual(entry["workouts"], [])
+
+    def test_sample_template_validates(self):
+        template = (Path(__file__).resolve().parent.parent / "templates" / "sample-daily-log.yaml").read_text()
+        entry, errors = self._parse("2026-11-27.yaml", template)
+        self.assertFalse(errors, f"Sample template validation errors: {errors}")
+        self.assertEqual(len(entry["meals"]), 4)
+
+    # Top-level numeric validation regression tests
+    def test_top_level_boolean_rejected_for_integer_field(self):
+        for field in ("calories", "protein", "carbs", "fat", "steps", "steps_goal", "resting_hr"):
+            with self.subTest(field=field):
+                _, errors = self._parse("2026-11-30.yaml", f"date: 2026-11-30\n{field}: true\n")
+                self.assertIn(f"{field} must be a number, not boolean", errors)
+
+    def test_top_level_boolean_rejected_for_float_field(self):
+        for field in ("weight", "body_fat", "waist", "sleep_hours", "water", "water_target"):
+            with self.subTest(field=field):
+                _, errors = self._parse("2026-11-30.yaml", f"date: 2026-11-30\n{field}: true\n")
+                self.assertIn(f"{field} must be a number, not boolean", errors)
+
+    def test_top_level_fractional_rejected_for_integer_field(self):
+        for field in ("calories", "protein", "carbs", "fat", "steps", "steps_goal", "resting_hr"):
+            with self.subTest(field=field):
+                _, errors = self._parse("2026-11-30.yaml", f"date: 2026-11-30\n{field}: 1.5\n")
+                self.assertIn(f"{field} must be an integer", errors)
+
+    def test_top_level_fractional_allowed_for_float_field(self):
+        field_to_output = {
+            "weight": "weight",
+            "body_fat": "bodyFat",
+            "waist": "waist",
+            "sleep_hours": "sleepHours",
+            "water": "water",
+            "water_target": "waterTarget",
+        }
+        for field, output_key in field_to_output.items():
+            with self.subTest(field=field):
+                entry, errors = self._parse("2026-11-30.yaml", f"date: 2026-11-30\n{field}: 1.5\n")
+                self.assertFalse(errors, f"Unexpected errors for {field}: {errors}")
+                self.assertEqual(entry[output_key], 1.5)
+
+    def test_top_level_negative_rejected(self):
+        for field, minimum in (("calories", 0), ("protein", 0), ("carbs", 0), ("fat", 0),
+                                ("steps", 0), ("steps_goal", 1), ("resting_hr", 0),
+                                ("weight", 0), ("body_fat", 0), ("waist", 0), ("sleep_hours", 0),
+                                ("water", 0), ("water_target", 0.1)):
+            with self.subTest(field=field):
+                _, errors = self._parse("2026-11-30.yaml", f"date: 2026-11-30\n{field}: -1\n")
+                self.assertIn(f"{field} must be >=", errors[0])
+
+    # Historical logs remain valid
+    def test_existing_log_2026_11_27_validates(self):
+        log = (Path(__file__).resolve().parent.parent / "logs" / "2026-11-27.yaml").read_text()
+        entry, errors = self._parse("2026-11-27.yaml", log)
+        self.assertFalse(errors, f"Historical log 2026-11-27 validation errors: {errors}")
+
+    def test_existing_log_2026_11_28_validates(self):
+        log = (Path(__file__).resolve().parent.parent / "logs" / "2026-11-28.yaml").read_text()
+        entry, errors = self._parse("2026-11-28.yaml", log)
+        self.assertFalse(errors, f"Historical log 2026-11-28 validation errors: {errors}")
+
+    def test_existing_log_2026_11_29_validates(self):
+        log = (Path(__file__).resolve().parent.parent / "logs" / "2026-11-29.yaml").read_text()
+        entry, errors = self._parse("2026-11-29.yaml", log)
+        self.assertFalse(errors, f"Historical log 2026-11-29 validation errors: {errors}")
+
 
 class WorkflowTests(unittest.TestCase):
     @classmethod
