@@ -5,8 +5,8 @@
   "3": "AGENTS.md",
   "4": "DEFAULT_TYPE",
   "5": "UI Review — FitTrack Dashboard",
-  "6": "WorkflowTests",
-  "7": "FitTrack Agent Tool Specifications",
+  "6": "Results",
+  "7": "1. get_daily_log",
   "8": "deploy.yml",
   "9": "test_build.py",
   "10": "FitTrack Telegram Interaction Examples",
@@ -17,7 +17,7 @@
   "15": "daily-log.yaml",
   "16": "sample-daily-log.yaml",
   "17": "FitTrack AI Agent Architecture",
-  "18": "FitTrack 🏋️‍♂️📊",
+  "18": "workflow_harness.mjs",
   "19": "FitTrack Daily Log Schema",
   "20": "2. add_meal",
   "21": "4. delete_meal",
@@ -25,5 +25,12 @@
   "23": "6. log_water",
   "24": "8. add_workout",
   "25": "9. get_summary",
-  "26": "11. get_calendar"
+  "26": "11. get_calendar",
+  "27": "n8n Workflow Migration Plan",
+  "28": "WorkflowExportTests",
+  "29": "3. edit_meal",
+  "30": "7. update_metrics",
+  "31": "FitTrack Agent Tool Specifications",
+  "32": "10. get_history",
+  "33": "Idempotency Design"
 }

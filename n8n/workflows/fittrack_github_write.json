@@ -1,0 +1,245 @@
+{
+  "name": "FT - GitHub Write",
+  "nodes": [
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "id": "b3a00000-0000-4000-8000-000000000001",
+      "name": "When Executed by Another Workflow",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// FT - GitHub Write: validate a create/update and prepare the GitHub contents API body.\nconst items = $input.all();\nif (items.length === 0) {\n  return [{ json: {\n    success: false, operation: 'write', error_code: 'INVALID_INPUT',\n    error_message: 'No input item was provided.', retryable: false, conflict: false,\n    date: null, path: null, sha: null, commit_url: null, created: false, updated: false,\n  } }];\n}\n\nconst input = items[0].json || {};\nconst defaults = { owner: 'HarishMunagapati', repo: 'fittrack', branch: 'master' };\n\nfunction text(value) {\n  return typeof value === 'string' && value.trim() !== '' ? value.trim() : null;\n}\nfunction failure(message) {\n  return [{\n    json: {\n      success: false, operation: 'write', error_code: 'INVALID_INPUT', error_message: message,\n      retryable: false, conflict: false, date: null, path: null, sha: null,\n      commit_url: null, created: false, updated: false,\n    },\n  }];\n}\nfunction cleanPath(value) {\n  if (typeof value !== 'string') return null;\n  const path = value.trim().replace(/^\\/+|\\/+$/g, '');\n  if (!path || path.includes('\\\\')) return null;\n  const parts = path.split('/');\n  if (parts.some((part) => part === '' || part === '.' || part === '..')) return null;\n  return path;\n}\nfunction dateFromPath(value) {\n  if (typeof value !== 'string') return null;\n  const match = /(?:^|\\/)logs\\/(\\d{4}-\\d{2}-\\d{2})\\.ya?ml$/.exec(value);\n  return match ? match[1] : null;\n}\nfunction validDate(value) {\n  if (typeof value !== 'string' || !/^\\d{4}-\\d{2}-\\d{2}$/.test(value)) return false;\n  const parts = value.split('-').map(Number);\n  const date = new Date(Date.UTC(parts[0], parts[1] - 1, parts[2]));\n  return date.getUTCFullYear() === parts[0] && date.getUTCMonth() === parts[1] - 1 && date.getUTCDate() === parts[2];\n}\n\nconst operation = input.operation;\nif (operation !== 'create' && operation !== 'update') return failure(\"operation must be 'create' or 'update'.\");\n\nconst owner = text(input.owner) || defaults.owner;\nconst repo = text(input.repo) || defaults.repo;\nconst branch = text(input.branch) || defaults.branch;\nif (!/^[A-Za-z0-9](?:[A-Za-z0-9_.-]{0,98})$/.test(owner)) return failure('owner is not a valid GitHub owner.');\nif (!/^[A-Za-z0-9_.-]{1,100}$/.test(repo)) return failure('repo is not a valid GitHub repository name.');\nif (branch.length > 255 || /[\\s?#]/.test(branch)) return failure('branch is not a valid Git branch name.');\n\nconst path = cleanPath(input.path);\nif (!path) return failure('path must be a non-empty repository path without . or .. segments.');\nif (!path.endsWith('.yaml') && !path.endsWith('.yml')) return failure('file path must end in .yaml or .yml.');\n\nconst shaInput = text(input.sha);\nconst sha = shaInput ? shaInput.toLowerCase() : null;\nif (operation === 'update') {\n  if (!sha || !/^[0-9a-fA-F]{40}$/.test(sha)) {\n    return failure('update requires the 40-character blob SHA returned by the read that produced this content.');\n  }\n} else if (sha) {\n  return failure('create must not include sha. Read first; use update when the file already exists.');\n}\n\nif (typeof input.content !== 'string' || input.content === '') {\n  return failure('content must be the non-empty serialized YAML text.');\n}\nif (typeof input.message !== 'string' || input.message.trim() === '') {\n  return failure('message must be a non-empty commit message.');\n}\nconst message = input.message.trim();\nif (message.length > 500) return failure('message must be 500 characters or fewer.');\n\nconst dateInput = input.date === undefined || input.date === null ? null : input.date;\nif (dateInput !== null && !validDate(dateInput)) {\n  return failure('date must be YYYY-MM-DD.');\n}\nconst date = dateInput || dateFromPath(path);\n\nconst encodedPath = path.split('/').map(encodeURIComponent).join('/');\nconst apiUrl = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents/${encodedPath}`;\nconst body = {\n  message,\n  content: Buffer.from(input.content, 'utf8').toString('base64'),\n  branch,\n};\nif (operation === 'update') body.sha = sha;\n\nreturn [{\n  json: {\n    operation,\n    owner,\n    repo,\n    branch,\n    path,\n    date,\n    sha: sha || null,\n    api_url: apiUrl,\n    body,\n  },\n}];"
+      },
+      "id": "b3a00000-0000-4000-8000-000000000002",
+      "name": "Prepare Write Request",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "boolean": [
+            {
+              "value1": "={{ $json.operation === 'update' }}",
+              "value2": true
+            }
+          ]
+        }
+      },
+      "id": "b3a00000-0000-4000-8000-000000000003",
+      "name": "Update Existing File?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [
+        440,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "PUT",
+        "url": "={{ $json.api_url }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "githubApi",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/vnd.github+json"
+            },
+            {
+              "name": "X-GitHub-Api-Version",
+              "value": "2022-11-28"
+            },
+            {
+              "name": "User-Agent",
+              "value": "FitTrack-n8n"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          }
+        },
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.body) }}"
+      },
+      "credentials": {
+        "githubApi": {
+          "id": "github-cred-id"
+        }
+      },
+      "id": "b3a00000-0000-4000-8000-000000000004",
+      "name": "Update File",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        660,
+        -120
+      ],
+      "onError": "continueRegularOutput",
+      "retryOnFail": false
+    },
+    {
+      "parameters": {
+        "method": "PUT",
+        "url": "={{ $json.api_url }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "githubApi",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/vnd.github+json"
+            },
+            {
+              "name": "X-GitHub-Api-Version",
+              "value": "2022-11-28"
+            },
+            {
+              "name": "User-Agent",
+              "value": "FitTrack-n8n"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          }
+        },
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.body) }}"
+      },
+      "credentials": {
+        "githubApi": {
+          "id": "github-cred-id"
+        }
+      },
+      "id": "b3a00000-0000-4000-8000-000000000005",
+      "name": "Create File",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        660,
+        120
+      ],
+      "onError": "continueRegularOutput",
+      "retryOnFail": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// FT - GitHub Write: normalise the GitHub API response into the standard write envelope.\nconst ctx = $('Prepare Write Request').first().json;\nconst item = $input.first().json || {};\n\nfunction result(extra) {\n  return [{\n    json: {\n      success: false,\n      operation: ctx.operation,\n      date: ctx.date,\n      path: ctx.path,\n      branch: ctx.branch,\n      previous_sha: ctx.operation === 'update' ? ctx.sha : null,\n      sha: null,\n      commit_url: null,\n      created: false,\n      updated: false,\n      retryable: false,\n      conflict: false,\n      ...extra,\n    },\n  }];\n}\n\nif (item.error) {\n  return result({\n    error_code: 'GITHUB_NETWORK_ERROR',\n    error_message: `GitHub write failed before a response was received: ${String(item.error)}. Re-read the file before retrying.`,\n    retryable: false,\n  });\n}\n\nconst status = Number(item.statusCode);\nlet body = item.body;\nif (typeof body === 'string') {\n  try { body = JSON.parse(body); } catch { /* keep the raw string for the message */ }\n}\nconst apiMessage = body && typeof body === 'object' && body.message\n  ? String(body.message)\n  : typeof body === 'string' ? body.slice(0, 300) : '';\n\nif (!Number.isFinite(status)) {\n  return result({\n    error_code: 'GITHUB_API_ERROR',\n    error_message: 'GitHub returned no HTTP status code. Re-read the file before retrying.',\n  });\n}\n\nif (status === 200 || status === 201) {\n  if (!body || typeof body !== 'object' || !body.content || typeof body.content.sha !== 'string') {\n    return result({\n      error_code: 'GITHUB_API_ERROR',\n      error_message: 'GitHub accepted the write but returned no content SHA. Re-read the file to confirm the commit.',\n    });\n  }\n  return [{\n    json: {\n      success: true,\n      operation: ctx.operation,\n      date: ctx.date,\n      path: ctx.path,\n      branch: ctx.branch,\n      previous_sha: ctx.operation === 'update' ? ctx.sha : null,\n      sha: body.content.sha,\n      commit_url: body.commit && body.commit.html_url ? body.commit.html_url : null,\n      created: status === 201,\n      updated: status === 200,\n      retryable: false,\n      conflict: false,\n    },\n  }];\n}\n\nif (status === 401) {\n  return result({\n    error_code: 'GITHUB_AUTH_ERROR',\n    error_message: 'GitHub rejected the credential (401). Check the GitHub API credential and token expiry.',\n  });\n}\n\nif (status === 403) {\n  if (/rate limit/i.test(apiMessage)) {\n    return result({\n      error_code: 'GITHUB_NETWORK_ERROR',\n      error_message: 'GitHub API rate limit reached (403). The write was not applied; re-read before retrying.',\n    });\n  }\n  return result({\n    error_code: 'GITHUB_PERMISSION_ERROR',\n    error_message: \"GitHub denied the write (403). Check the token's contents write permission and branch protection.\",\n  });\n}\n\nif (status === 429) {\n  return result({\n    error_code: 'GITHUB_NETWORK_ERROR',\n    error_message: 'GitHub API rate limit reached (429). The write was not applied; re-read before retrying.',\n  });\n}\n\nif (status === 404) {\n  return result({\n    error_code: ctx.operation === 'update' ? 'GITHUB_SHA_CONFLICT' : 'GITHUB_PERMISSION_ERROR',\n    error_message: ctx.operation === 'update'\n      ? 'The file no longer exists at the path that was read. Re-read before retrying.'\n      : 'Repository or branch not found, or the token cannot access it (404).',\n    conflict: ctx.operation === 'update',\n  });\n}\n\nif (status === 409 || (status === 422 && /sha|does not match|already exists/i.test(apiMessage))) {\n  return result({\n    error_code: 'GITHUB_SHA_CONFLICT',\n    error_message: ctx.operation === 'create'\n      ? 'The file already exists. Re-read it and retry with operation=update and the current SHA.'\n      : 'The file changed since it was read. Re-read it, reapply the change, and retry with the new SHA.',\n    conflict: true,\n  });\n}\n\nif (status === 422) {\n  return result({\n    error_code: 'INVALID_INPUT',\n    error_message: `GitHub rejected the request (422)${apiMessage ? `: ${apiMessage}` : ''}`,\n  });\n}\n\nif (status >= 500) {\n  return result({\n    error_code: 'GITHUB_NETWORK_ERROR',\n    error_message: `GitHub returned ${status} after the write was sent. The commit may or may not have been applied; re-read before retrying.`,\n  });\n}\n\nreturn result({\n  error_code: 'GITHUB_API_ERROR',\n  error_message: `GitHub returned ${status}${apiMessage ? `: ${apiMessage}` : ''}. Re-read the file before retrying.`,\n});"
+      },
+      "id": "b3a00000-0000-4000-8000-000000000006",
+      "name": "Normalize Write Response",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        880,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Prepare Write Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Write Request": {
+      "main": [
+        [
+          {
+            "node": "Update Existing File?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Existing File?": {
+      "main": [
+        [
+          {
+            "node": "Update File",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Create File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update File": {
+      "main": [
+        [
+          {
+            "node": "Normalize Write Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create File": {
+      "main": [
+        [
+          {
+            "node": "Normalize Write Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "b3a00000-0000-4000-8000-000000000000",
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}

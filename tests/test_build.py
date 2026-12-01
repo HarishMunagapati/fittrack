@@ -262,6 +262,182 @@ class BuildTests(unittest.TestCase):
                 _, errors = self._parse("2026-11-30.yaml", f"date: 2026-11-30\n{field}: -1\n")
                 self.assertIn(f"{field} must be >=", errors[0])
 
+    # Target-field zero handling
+    _TARGET_FIELDS = ("calories_target", "protein_target", "carbs_target", "fat_target", "water_target")
+    _TARGET_OUTPUT = {
+        "calories_target": "caloriesTarget",
+        "protein_target": "proteinTarget",
+        "carbs_target": "carbsTarget",
+        "fat_target": "fatTarget",
+        "water_target": "waterTarget",
+    }
+    _PROFILE_TARGETS = {
+        "tdee": 2000,
+        "protein_target": 140,
+        "carbs_target": 220,
+        "fat_target": 73,
+        "water_target": 2.6,
+    }
+
+    def test_zero_targets_accepted_and_fall_back_to_profile(self):
+        entry, errors = self._parse(
+            "2026-12-07.yaml",
+            "date: 2026-12-07\n" + "".join(f"{field}: 0\n" for field in self._TARGET_FIELDS),
+        )
+        self.assertFalse(errors)
+        for field in self._TARGET_FIELDS:
+            self.assertEqual(entry[self._TARGET_OUTPUT[field]], 0)
+        build.apply_profile_targets([entry], self._PROFILE_TARGETS)
+        for field, expected in (
+            ("calories_target", 2000),
+            ("protein_target", 140),
+            ("carbs_target", 220),
+            ("fat_target", 73),
+            ("water_target", 2.6),
+        ):
+            self.assertEqual(entry[self._TARGET_OUTPUT[field]], expected)
+
+    def test_omitted_targets_match_explicit_zero_fallback(self):
+        omitted, errors = self._parse("2026-12-07.yaml", "date: 2026-12-07\n")
+        self.assertFalse(errors)
+        explicit, errors = self._parse(
+            "2026-12-07.yaml",
+            "date: 2026-12-07\n" + "".join(f"{field}: 0\n" for field in self._TARGET_FIELDS),
+        )
+        self.assertFalse(errors)
+        build.apply_profile_targets([omitted, explicit], self._PROFILE_TARGETS)
+        for field in self._TARGET_FIELDS:
+            self.assertEqual(omitted[self._TARGET_OUTPUT[field]], explicit[self._TARGET_OUTPUT[field]])
+
+    def test_positive_targets_preserved(self):
+        entry, errors = self._parse(
+            "2026-12-08.yaml",
+            "date: 2026-12-08\ncalories_target: 1800\nprotein_target: 130\n"
+            "carbs_target: 210\nfat_target: 70\nwater_target: 2.8\n",
+        )
+        self.assertFalse(errors)
+        build.apply_profile_targets([entry], self._PROFILE_TARGETS)
+        self.assertEqual(entry["caloriesTarget"], 1800)
+        self.assertEqual(entry["proteinTarget"], 130)
+        self.assertEqual(entry["carbsTarget"], 210)
+        self.assertEqual(entry["fatTarget"], 70)
+        self.assertEqual(entry["waterTarget"], 2.8)
+
+    def test_negative_targets_rejected(self):
+        for field in self._TARGET_FIELDS:
+            with self.subTest(field=field):
+                _, errors = self._parse("2026-12-07.yaml", f"date: 2026-12-07\n{field}: -1\n")
+                self.assertIn(f"{field} must be >= 0", errors)
+
+    def test_boolean_targets_rejected(self):
+        for field in self._TARGET_FIELDS:
+            with self.subTest(field=field):
+                _, errors = self._parse("2026-12-07.yaml", f"date: 2026-12-07\n{field}: true\n")
+                self.assertIn(f"{field} must be a number, not boolean", errors)
+
+    def test_fractional_integer_targets_rejected(self):
+        for field in ("calories_target", "protein_target", "carbs_target", "fat_target"):
+            with self.subTest(field=field):
+                _, errors = self._parse("2026-12-07.yaml", f"date: 2026-12-07\n{field}: 1.5\n")
+                self.assertIn(f"{field} must be an integer", errors)
+
+    def test_fractional_water_target_allowed(self):
+        entry, errors = self._parse("2026-12-07.yaml", "date: 2026-12-07\nwater_target: 2.65\n")
+        self.assertFalse(errors)
+        self.assertEqual(entry["waterTarget"], 2.65)
+
+    # Activities validation
+    def test_activities_must_be_a_list(self):
+        for value in ("Breakfast", "{}", "0"):
+            with self.subTest(value=value):
+                entry, errors = self._parse("2026-12-07.yaml", f"date: 2026-12-07\nactivities: {value}\n")
+                self.assertIn("2026-12-07: activities must be a list", errors)
+                self.assertEqual(entry["activities"][0]["metric"], "Steps")
+
+    def test_activity_must_be_a_mapping(self):
+        entry, errors = self._parse(
+            "2026-12-07.yaml", "date: 2026-12-07\nactivities:\n  - Not a mapping\n"
+        )
+        self.assertIn("2026-12-07 activity 1: activity must be a mapping", errors)
+
+    def test_activity_field_types_are_validated(self):
+        entry, errors = self._parse(
+            "2026-12-07.yaml",
+            "date: 2026-12-07\nactivities:\n  - metric: [Steps]\n    achieved: 12\n",
+        )
+        self.assertIn("2026-12-07 activity 1: metric must be a string", errors)
+        self.assertIn("2026-12-07 activity 1: metric is required", errors)
+
+    def test_activity_requires_metric_and_achieved(self):
+        _, errors = self._parse(
+            "2026-12-07.yaml", "date: 2026-12-07\nactivities:\n  - target: '10,000'\n"
+        )
+        self.assertIn("2026-12-07 activity 1: metric is required", errors)
+        self.assertIn("2026-12-07 activity 1: achieved is required", errors)
+
+    def test_valid_activity_with_numeric_scalars_is_stringified(self):
+        entry, errors = self._parse(
+            "2026-12-07.yaml",
+            "date: 2026-12-07\nactivities:\n  - metric: Steps\n    achieved: 8423\n",
+        )
+        self.assertFalse(errors)
+        self.assertEqual(entry["activities"][0]["achieved"], "8423")
+
+    # Workouts validation
+    def test_workouts_must_be_a_list(self):
+        for value in ("Running", "{}", "0"):
+            with self.subTest(value=value):
+                entry, errors = self._parse("2026-12-07.yaml", f"date: 2026-12-07\nworkouts: {value}\n")
+                self.assertIn("2026-12-07: workouts must be a list", errors)
+                self.assertEqual(entry["workouts"], [])
+
+    def test_workout_must_be_a_mapping(self):
+        _, errors = self._parse(
+            "2026-12-07.yaml", "date: 2026-12-07\nworkouts:\n  - Not a mapping\n"
+        )
+        self.assertIn("2026-12-07 workout 1: workout must be a mapping", errors)
+
+    def test_workout_requires_exercise(self):
+        _, errors = self._parse("2026-12-07.yaml", "date: 2026-12-07\nworkouts:\n  - intensity: Hard\n")
+        self.assertIn("2026-12-07 workout 1: exercise must be a non-empty string", errors)
+
+    def _parse_workout(self, fields):
+        return self._parse(
+            "2026-12-07.yaml",
+            "date: 2026-12-07\nworkouts:\n  - exercise: Running\n" + fields,
+        )
+
+    def test_negative_workout_calories_rejected(self):
+        _, errors = self._parse_workout("    calories: -1\n")
+        self.assertIn("2026-12-07 workout 1: calories must be a non-negative integer", errors)
+
+    def test_boolean_workout_calories_rejected(self):
+        _, errors = self._parse_workout("    calories: true\n")
+        self.assertIn("2026-12-07 workout 1: calories must be a non-negative integer", errors)
+
+    def test_fractional_workout_calories_rejected(self):
+        _, errors = self._parse_workout("    calories: 1.5\n")
+        self.assertIn("2026-12-07 workout 1: calories must be a non-negative integer", errors)
+
+    def test_fractional_workout_duration_rejected(self):
+        _, errors = self._parse_workout("    duration: 1.5\n")
+        self.assertIn("2026-12-07 workout 1: duration must be an integer, not a fraction", errors)
+
+    def test_invalid_workout_duration_type_rejected(self):
+        _, errors = self._parse_workout("    duration: [30]\n")
+        self.assertIn("2026-12-07 workout 1: duration must be a string or integer", errors)
+
+    def test_invalid_workout_calories_string_rejected(self):
+        _, errors = self._parse_workout("    calories: abc\n")
+        self.assertIn("2026-12-07 workout 1: calories must be a non-negative integer", errors)
+
+    def test_valid_workout_numeric_string_calories_normalized(self):
+        entry, errors = self._parse_workout("    duration: '30'\n    intensity: Moderate\n    calories: '350'\n")
+        self.assertFalse(errors)
+        self.assertEqual(entry["workouts"][0]["duration"], "30")
+        self.assertEqual(entry["workouts"][0]["calories"], 350)
+        self.assertEqual(entry["workoutCalories"], 350)
+
     # Historical logs remain valid
     def test_existing_log_2026_11_27_validates(self):
         log = (Path(__file__).resolve().parent.parent / "logs" / "2026-11-27.yaml").read_text()

@@ -102,6 +102,115 @@ def meal_items(meal, errors):
     ]
 
 
+def safe_int(value):
+    """Best-effort integer for generated display values; validation reports the error later."""
+    try:
+        if isinstance(value, bool):
+            return 0
+        return int(value)
+    except (TypeError, ValueError, OverflowError):
+        return 0
+
+
+def parse_activities(raw, steps, steps_goal, errors, date):
+    if raw is None:
+        raw = []
+    if not isinstance(raw, list):
+        errors.append(f"{date}: activities must be a list")
+        raw = []
+    if raw:
+        activities = []
+        for index, activity in enumerate(raw, 1):
+            label = f"{date} activity {index}"
+            if not isinstance(activity, dict):
+                errors.append(f"{label}: activity must be a mapping")
+                continue
+            item = {}
+            for key in ("metric", "achieved", "target", "details"):
+                value = activity.get(key, "")
+                if value is None:
+                    value = ""
+                if isinstance(value, bool) or not isinstance(value, (str, int, float)):
+                    errors.append(f"{label}: {key} must be a string")
+                    value = ""
+                if key in ("metric", "achieved") and not str(value).strip():
+                    errors.append(f"{label}: {key} is required")
+                item[key] = str(value)
+            activities.append(item)
+        if activities:
+            return activities
+    return [{"metric": "Steps", "achieved": f"{steps:,}", "target": f"{steps_goal:,}", "details": ""}]
+
+
+def parse_workouts(raw, errors, date):
+    if raw is None:
+        raw = []
+    if not isinstance(raw, list):
+        errors.append(f"{date}: workouts must be a list")
+        raw = []
+    workouts = []
+    for index, workout in enumerate(raw, 1):
+        label = f"{date} workout {index}"
+        if not isinstance(workout, dict):
+            errors.append(f"{label}: workout must be a mapping")
+            continue
+
+        exercise = workout.get("exercise")
+        if not isinstance(exercise, str) or not exercise.strip():
+            errors.append(f"{label}: exercise must be a non-empty string")
+            exercise = str(exercise) if exercise is not None else ""
+
+        duration = workout.get("duration", "")
+        if duration is None:
+            duration = ""
+        elif isinstance(duration, bool) or not isinstance(duration, (str, int, float)):
+            errors.append(f"{label}: duration must be a string or integer")
+            duration = ""
+        elif isinstance(duration, float) and not duration.is_integer():
+            errors.append(f"{label}: duration must be an integer, not a fraction")
+            duration = ""
+        elif isinstance(duration, (int, float)) and duration < 0:
+            errors.append(f"{label}: duration must be >= 0")
+            duration = ""
+        elif isinstance(duration, float):
+            duration = int(duration)
+
+        intensity = workout.get("intensity", "")
+        if intensity is None:
+            intensity = ""
+        if isinstance(intensity, bool) or not isinstance(intensity, str):
+            errors.append(f"{label}: intensity must be a string")
+            intensity = ""
+
+        calories = workout.get("calories", "")
+        if calories is None or calories == "":
+            calories = ""
+        elif isinstance(calories, bool):
+            errors.append(f"{label}: calories must be a non-negative integer")
+            calories = ""
+        else:
+            try:
+                n = int(calories)
+                if isinstance(calories, float) and not calories.is_integer():
+                    raise ValueError
+                if isinstance(calories, str) and not calories.strip().isdigit():
+                    raise ValueError
+                if n < 0:
+                    raise ValueError
+                calories = n
+            except (TypeError, ValueError, OverflowError):
+                errors.append(f"{label}: calories must be a non-negative integer")
+                calories = ""
+
+        workouts.append({
+            "exercise": exercise,
+            "duration": duration,
+            "intensity": intensity,
+            "calories": calories,
+        })
+    return workouts
+
+
 def sum_workout_calories(workouts):
     total = 0
     for w in workouts:
@@ -178,40 +287,29 @@ def parse(path):
     calories = sum(m["calories"] for m in meals) if meals else doc.get("calories")
     protein = sum(m["protein"] for m in meals) if meals else doc.get("protein")
 
-    activities = doc.get("activities")
-    if activities:
-        activities = [
-            {k: str(a.get(k, "")) for k in ("metric", "achieved", "target", "details")}
-            for a in activities
-        ]
-    else:
-        steps = int(doc.get("steps") or 0)
-        goal = int(doc.get("steps_goal") or 0)
-        activities = [{"metric": "Steps", "achieved": f"{steps:,}", "target": f"{goal:,}", "details": ""}]
-
-    workouts = [
-        {
-            "exercise": str(w.get("exercise", "")),
-            "duration": w.get("duration", ""),
-            "intensity": str(w.get("intensity", "")),
-            "calories": w.get("calories", ""),
-        }
-        for w in doc.get("workouts") or []
-    ]
+    activities = parse_activities(
+        doc.get("activities"),
+        safe_int(doc.get("steps")),
+        safe_int(doc.get("steps_goal")),
+        errors,
+        date,
+    )
+    workouts = parse_workouts(doc.get("workouts"), errors, date)
 
     entry = {
         "date": date,
         "weight": number(doc.get("weight"), "weight", float, 0, errors),
         "calories": number(calories, "calories", int, 0, errors),
-        "caloriesTarget": number(doc.get("calories_target"), "calories_target", int, 1, errors, 0),
+        # Zero is the documented "use profile-derived target" sentinel, so targets allow 0.
+        "caloriesTarget": number(doc.get("calories_target"), "calories_target", int, 0, errors, 0),
         "protein": number(protein, "protein", int, 0, errors),
-        "proteinTarget": number(doc.get("protein_target"), "protein_target", int, 1, errors, 0),
+        "proteinTarget": number(doc.get("protein_target"), "protein_target", int, 0, errors, 0),
         "carbs": number(doc.get("carbs"), "carbs", int, 0, errors),
-        "carbsTarget": number(doc.get("carbs_target"), "carbs_target", int, 1, errors, 0),
+        "carbsTarget": number(doc.get("carbs_target"), "carbs_target", int, 0, errors, 0),
         "fat": number(doc.get("fat"), "fat", int, 0, errors),
-        "fatTarget": number(doc.get("fat_target"), "fat_target", int, 1, errors, 0),
+        "fatTarget": number(doc.get("fat_target"), "fat_target", int, 0, errors, 0),
         "water": number(doc.get("water"), "water", float, 0, errors),
-        "waterTarget": number(doc.get("water_target"), "water_target", float, 0.1, errors, 0),
+        "waterTarget": number(doc.get("water_target"), "water_target", float, 0, errors, 0),
         "steps": number(doc.get("steps"), "steps", int, 0, errors),
         "stepsGoal": number(doc.get("steps_goal"), "steps_goal", int, 1, errors, 0),
         "bodyFat": number(doc.get("body_fat"), "body_fat", float, 0, errors),
@@ -278,6 +376,17 @@ def compute_profile(p, weight):
         "healthy_weight_max": round(24.9 * h_m * h_m, 1),
         "ideal_weight": round(ideal, 1),
     }
+
+
+def apply_profile_targets(entries, profile):
+    """Fill zero/omitted targets from the profile; explicit positive values win."""
+    for e in entries:
+        e["caloriesTarget"] = e["caloriesTarget"] or profile.get("tdee") or 0
+        e["proteinTarget"] = e["proteinTarget"] or profile.get("protein_target") or 0
+        e["carbsTarget"] = e["carbsTarget"] or profile.get("carbs_target", 0)
+        e["fatTarget"] = e["fatTarget"] or profile.get("fat_target", 0)
+        e["waterTarget"] = e["waterTarget"] or profile.get("water_target") or 0
+        e["stepsGoal"] = e["stepsGoal"] or 0
 
 
 def write_outputs(entries, profile):
@@ -361,13 +470,7 @@ def main():
         latest_weight = next((e["weight"] for e in entries if e["weight"] > 0), 0)
         profile = compute_profile(profile, latest_weight)
 
-    for e in entries:
-        e["caloriesTarget"] = e["caloriesTarget"] or profile.get("tdee") or 0
-        e["proteinTarget"] = e["proteinTarget"] or profile.get("protein_target") or 0
-        e["carbsTarget"] = e["carbsTarget"] or profile.get("carbs_target", 0)
-        e["fatTarget"] = e["fatTarget"] or profile.get("fat_target", 0)
-        e["waterTarget"] = e["waterTarget"] or profile.get("water_target") or 0
-        e["stepsGoal"] = e["stepsGoal"] or 0
+    apply_profile_targets(entries, profile)
 
     write_outputs(entries, profile)
 

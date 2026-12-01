@@ -94,41 +94,71 @@ The manager agent (LangChain node) will have each sub-workflow registered as a `
 | `Remove Last Meal` | String manipulation on YAML lines | Use proper YAML parse → remove by ID → serialize |
 | Confirmation handling | Ad-hoc in workflow (e.g., `Confirm Vision`) | Standardize: deterministic pending-operation lifecycle with SHA check |
 
+## Phase Status
+
+| Phase | Status | Artifacts |
+|-------|--------|-----------|
+| 3A — Shared GitHub/YAML infrastructure | **Implemented, not deployed** | [GitHub Read](workflow-github-read.md), [YAML Parse/Validate/Serialize](workflow-yaml-parse-serialize.md), [GitHub Write](workflow-github-write.md), [test report](phase-3a-test-report.md) |
+| 3B — Read-only tool workflows | Next | `get_daily_log`, `get_summary`, `get_history`, `get_calendar` |
+| 3C — Mutating tool workflows | Planned | `add_meal`, `log_water`, `update_metrics`, `add_workout`, `edit_meal`, `delete_meal`, `undo_last_meal` |
+| 3D — Confirmation & idempotency | Planned | Pending operations, idempotency claims |
+| 3E — Message parsing & vision | Planned | `parse_message`, `vision_analysis` |
+| 3F — Deprecate inline logic | Planned | Main workflow becomes poll → route → reply |
+
 ## Migration Sequence (Minimal Disruption)
 
-### Phase 3a: Extract Read-Only Tools (No Write Risk)
-1. Create `get_daily_log` sub-workflow.
-2. Create `get_summary` sub-workflow (reads YAML directly from GitHub).
-3. Create `get_history` sub-workflow.
-4. Create `get_calendar` sub-workflow.
-4. Register all as tools; test with agent.
+### Phase 3A: Shared Infrastructure (Implemented)
+1. `FT - GitHub Read` — read a file with its SHA, or list a directory, with explicit missing/auth/permission/network classification.
+2. `FT - YAML` — parse the supported YAML subset, validate daily logs against the `build.py` subset, serialize preserving unknown fields.
+3. `FT - GitHub Write` — create or update with the SHA from the read; structured conflict, no blind retry.
+4. Test the three workflows in isolation. Live GitHub and the production n8n instance are not wired yet.
 
-### Phase 3b: Extract Mutating Tools (One at a Time)
-5. Create `add_meal` sub-workflow (read → append → validate → write).
-   - Reuse `Update GitHub File` / `Create GitHub File` pattern.
-   - Add `idempotency_key` parameter (optional, for Phase 3).
-6. Create `log_water` sub-workflow.
-7. Create `update_metrics` sub-workflow.
-8. Create `add_workout` sub-workflow.
-9. Create `edit_meal` sub-workflow (requires confirmation lifecycle).
-10. Create `delete_meal` sub-workflow (requires confirmation lifecycle).
-11. Create `undo_last_meal` sub-workflow (requires `meal_id`, confirmation lifecycle).
+See the [Phase 3A test report](phase-3a-test-report.md) for what was and was not executed.
 
-### Phase 3c: Confirmation & Idempotency Infrastructure
-12. Implement `pending_operations` SQLite workflow (store/retrieve/expire).
-13. Implement `idempotency_keys` SQLite workflow.
-14. Wire confirmation lifecycle into `edit_meal`, `delete_meal`, `undo_last_meal`.
-15. Add SHA-based concurrent modification detection.
+### Phase 3B: Read-Only Tool Workflows (No Write Risk)
+5. Create `get_daily_log` sub-workflow (Read → YAML parse → return).
+6. Create `get_summary` sub-workflow (reads YAML directly from GitHub).
+7. Create `get_history` sub-workflow (Read list → Read files → parse).
+8. Create `get_calendar` sub-workflow.
+9. Register all as tools; test with the agent.
 
-### Phase 3d: Message Parsing & Vision
-16. Extract `parse_message` sub-workflow (pure function).
-17. Extract `vision_analysis` sub-workflow (photo → structured meal).
-18. Update main polling workflow to call tools instead of inline logic.
+### Phase 3C: Mutating Tool Workflows (One at a Time)
+10. Create `add_meal` sub-workflow (read → append → validate → write).
+    - Call `FT - GitHub Read`, `FT - YAML`, `FT - GitHub Write`; do not copy their Code nodes.
+    - Add mandatory `idempotency_key` parameter (`chat_id:message_id`).
+11. Create `log_water` sub-workflow.
+12. Create `update_metrics` sub-workflow.
+13. Create `add_workout` sub-workflow.
+14. Create `edit_meal` sub-workflow (requires confirmation lifecycle).
+15. Create `delete_meal` sub-workflow (requires confirmation lifecycle).
+16. Create `undo_last_meal` sub-workflow (requires `meal_id`, confirmation lifecycle).
 
-### Phase 3e: Deprecate Inline Logic
-19. Remove `Merge YAML`, `Remove Last Meal`, `Summarize Today` from main workflow.
-20. Keep main workflow as: Poll → Parse → Route to tools → Reply.
-21. Keep reminders, cleanup, bot commands in separate workflows.
+### Phase 3D: Confirmation & Idempotency Infrastructure
+17. Implement `pending_operations` SQLite workflow (store/retrieve/expire).
+18. Implement `idempotency` SQLite workflow (claim key, replay result, conflict detection).
+19. Wire confirmation lifecycle into `edit_meal`, `delete_meal`, `undo_last_meal`.
+
+### Phase 3E: Message Parsing & Vision
+20. Extract `parse_message` sub-workflow (pure function).
+21. Extract `vision_analysis` sub-workflow (photo → structured meal).
+22. Update main polling workflow to call tools instead of inline logic.
+
+### Phase 3F: Deprecate Inline Logic
+23. Remove `Merge YAML`, `Remove Last Meal`, `Summarize Today` from main workflow.
+24. Keep main workflow as: Poll → Parse → Route to tools → Reply.
+25. Keep reminders, cleanup, bot commands in separate workflows.
+
+## Manual n8n Configuration (Phase 3A)
+
+The exported workflows contain no instance-specific IDs except the credential reference. To install them:
+
+1. **Import** each file from `n8n/workflows/` (`fittrack_github_read.json`, `fittrack_yaml.json`, `fittrack_github_write.json`) via Workflows → Import from File, or `n8n import:workflow --separate --input=<dir>`. Leave them **inactive**: they are sub-workflows, not schedules or webhooks.
+2. **Assign the GitHub credential.** The exports reference credential ID `github-cred-id`. On a different instance, open each HTTP Request node (`Get File`, `List Directory`, `Update File`, `Create File`) and select the instance's GitHub API credential. Do not paste a token into a node or into the JSON. The credential needs Contents read, and Contents read/write for the write workflow. See [Agent architecture](agent-architecture.md).
+3. **Record the workflow IDs.** n8n assigns new IDs on import. Future tool workflows call these by ID from an Execute Workflow node with **Wait for Sub-Workflow** enabled. Keep the mapping (for example in `docs/agent-architecture.md`) rather than hard-coding IDs in docs.
+4. **Verify one read.** Execute `FT - GitHub Read` manually with `{"date": "<an existing log date>"}` and confirm `success: true` plus a 40-hex `sha`. A missing credential surfaces as `GITHUB_AUTH_ERROR` or `GITHUB_PERMISSION_ERROR`, not as `FILE_NOT_FOUND`.
+5. **Do not activate or schedule** these workflows; `FT - GitHub Write` must only run from a tool after a read.
+
+No environment variables, SQLite tables or n8n settings are required for Phase 3A.
 
 ## Preserving Working Behavior
 
@@ -139,7 +169,7 @@ Throughout migration, ensure:
 - **Reminders** fire at correct times with correct prompts.
 - **Cleanup** deletes abandoned photos (30 min stale) and expired photos.
 - **Single commit per poll** maintained (each tool does one commit; agent sequences tools).
-- **Retry on GitHub write** (`retryOnFail: true, maxTries: 3`) on all mutating tools.
+- **Retry behaviour** — the existing workflow keeps its original `retryOnFail` settings until each path is migrated. Phase 3A+ SHA-protected writes disable n8n-level retries: after a conflict or ambiguous network error the caller re-reads and reconciles instead of resending the same write.
 - **Unauthorized user rejection** preserved.
 
 ## Risk Mitigation

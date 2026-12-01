@@ -36,7 +36,8 @@ Breakfast: Oats 1 cup 300cal 10g protein, Banana 1 medium 105cal 1g protein
   "items": ["Oats", "Banana"],
   "portion": ["1 cup", "1 medium"],
   "calories": [300, 105],
-  "protein": [10, 1]
+  "protein": [10, 1],
+  "idempotency_key": "123456789:50"
 }
 ```
 
@@ -45,9 +46,9 @@ Breakfast: Oats 1 cup 300cal 10g protein, Banana 1 medium 105cal 1g protein
 {
   "success": true,
   "data": {
-    "meal_id": "meal_20261127_005",
+    "meal_id": "meal_01J8Z9K2M3N4P5Q6R7S8T9V0W1",
     "meal": {
-      "id": "meal_20261127_005",
+      "id": "meal_01J8Z9K2M3N4P5Q6R7S8T9V0W1",
       "category": "Breakfast",
       "time": "08:15",
       "items": [
@@ -94,7 +95,8 @@ Lunch: Grilled chicken, rice, broccoli
 ```json
 {
   "category": "Lunch",
-  "items": ["Grilled chicken", "rice", "broccoli"]
+  "items": ["Grilled chicken", "rice", "broccoli"],
+  "idempotency_key": "123456789:51"
 }
 ```
 
@@ -103,9 +105,9 @@ Lunch: Grilled chicken, rice, broccoli
 {
   "success": true,
   "data": {
-    "meal_id": "meal_20261127_006",
+    "meal_id": "meal_01J8Z9K2M3N4P5Q6R7S8T9V0W2",
     "meal": {
-      "id": "meal_20261127_006",
+      "id": "meal_01J8Z9K2M3N4P5Q6R7S8T9V0W2",
       "category": "Lunch",
       "time": "12:32",
       "items": [
@@ -156,9 +158,10 @@ Edit breakfast: oats 310cal 11g protein
 **Tool input:**
 ```json
 {
-  "meal_id": "meal_20261127_005",
+  "meal_id": "meal_01J8Z9K2M3N4P5Q6R7S8T9V0W1",
   "calories": [310, 105],
-  "protein": [11, 1]
+  "protein": [11, 1],
+  "idempotency_key": "123456789:52"
 }
 ```
 
@@ -167,9 +170,9 @@ Edit breakfast: oats 310cal 11g protein
 {
   "success": true,
   "data": {
-    "meal_id": "meal_20261127_005",
+    "meal_id": "meal_01J8Z9K2M3N4P5Q6R7S8T9V0W1",
     "meal": {
-      "id": "meal_20261127_005",
+      "id": "meal_01J8Z9K2M3N4P5Q6R7S8T9V0W1",
       "category": "Breakfast",
       "time": "08:15",
       "items": [
@@ -213,13 +216,13 @@ Delete my snack
 **Agent confirmation:**
 > "Delete Snack (16:00) — Greek Yogurt + Almonds, 260 kcal, 21g protein? Reply 'yes <operation_id>' to confirm."
 
-**User:** `yes op_20261127_123456_abc`
+**User:** `yes op_01J8Z9K2M3N4P5Q6R7S8T9V0X1`
 
 **Tool called:** `delete_meal`
 
 **Tool input:**
 ```json
-{ "meal_id": "meal_20261127_004", "idempotency_key": "msg_12345" }
+{ "meal_id": "meal_01J8Z9K2M3N4P5Q6R7S8T9V0W4", "idempotency_key": "123456789:53" }
 ```
 
 **Tool result:**
@@ -227,7 +230,7 @@ Delete my snack
 {
   "success": true,
   "data": {
-    "deleted_meal_id": "meal_20261127_004",
+    "deleted_meal_id": "meal_01J8Z9K2M3N4P5Q6R7S8T9V0W4",
     "day_totals": { "calories": 1500, "protein": 106, "net_calories": 1150 }
   }
 }
@@ -257,7 +260,7 @@ Water 500ml
 
 **Tool input:**
 ```json
-{ "amount": 0.5 }
+{ "amount": 0.5, "idempotency_key": "123456789:54" }
 ```
 
 **Tool result:**
@@ -287,7 +290,7 @@ Weight 73.5kg, steps 9200
 
 **Tool input:**
 ```json
-{ "weight": 73.5, "steps": 9200 }
+{ "weight": 73.5, "steps": 9200, "idempotency_key": "123456789:55" }
 ```
 
 **Tool result:**
@@ -327,7 +330,7 @@ Workout: Running 30 min moderate 350 cal
 
 **Tool input:**
 ```json
-{ "exercise": "Running", "duration": "30", "intensity": "moderate", "calories": 350 }
+{ "exercise": "Running", "duration": "30", "intensity": "moderate", "calories": 350, "idempotency_key": "123456789:56" }
 ```
 
 **Tool result:**
@@ -501,10 +504,10 @@ Which one? Reply with 1 or 2.
 **Bot reply:**
 ```
 Delete Breakfast (08:15) — Oats + Banana, 415 kcal, 12g protein?
-Reply 'yes op_20261127_123456_abc' to confirm.
+Reply 'yes op_01J8Z9K2M3N4P5Q6R7S8T9V0X1' to confirm.
 ```
 
-**User:** `yes op_20261127_123456_abc`
+**User:** `yes op_01J8Z9K2M3N4P5Q6R7S8T9V0X1`
 
 **Tool called:** `delete_meal` → result → bot confirms deletion.
 
@@ -512,17 +515,15 @@ Reply 'yes op_20261127_123456_abc' to confirm.
 
 ## 12. Duplicate Message / Retry Handling
 
-**Scenario:** User sends "Breakfast: oats 300cal" twice quickly (network retry).
+**Scenario:** Telegram redelivers the same update for "Breakfast: oats 300cal" (network retry).
 
-**First message:** Agent calls `add_meal` → creates `meal_20261127_005`.
+**First delivery:** the workflow derives key `123456789:57`, the agent calls `add_meal`, and the meal is created as `meal_01J8Z9K2M3N4P5Q6R7S8T9V0W1`.
 
-**Second message (same update_id offset or duplicate detection):**
-- n8n Telegram trigger uses `update_id` offset → deduplicates within same poll.
-- If across polls: agent sees identical intent + params → could call `add_meal` again (creates duplicate meal).
+**Second delivery (same message):** the same key and the same payload hash are seen → the tool returns the stored result with the same meal ID. No duplicate meal is appended.
 
-**Current mitigation:** Single execution limit (`N8N_CONCURRENCY_PRODUCTION_LIMIT=1`) + poll offset prevents most duplicates.
+**Different message with identical text:** a new `message_id` produces a new key, so a second meal is created — correct, because the user sent a new request.
 
-**Future improvement (Phase 3):** Tools accept `idempotency_key` (e.g., `message_id`) → `add_meal` checks if meal with that key already logged today → returns existing meal instead of creating new.
+**Secondary safeguards:** the n8n `update_id` offset and `N8N_CONCURRENCY_PRODUCTION_LIMIT=1` reduce duplicates, but they are not idempotency and do not replace the mandatory key.
 
 ---
 
@@ -578,9 +579,9 @@ Edit yesterday's lunch: chicken 300cal 45g
 
 **User:** `yes`
 
-**Agent calls:** `edit_meal` (tool assigns ID `meal_20261126_002` during mutation) → result → bot confirms edit.
+**Agent calls:** `edit_meal` with `meal_id: "legacy:2"` and `idempotency_key: "123456789:58"` (tool verifies the index, assigns ID `meal_01J8Z9K2M3N4P5Q6R7S8T9V0W5` during mutation) → result → bot confirms edit.
 
-**Note:** The tool assigns a stable ID to the legacy meal during the first successful mutation. Subsequent edits use that ID.
+**Note:** The tool assigns a stable ULID to the legacy meal during the first successful mutation, checks it against the latest YAML, and reuses it on retry. Subsequent edits use that ID.
 
 ---
 
@@ -607,19 +608,19 @@ Edit yesterday's lunch: chicken 300cal 45g
 **Bot reply:**
 ```
 Undo Snack (16:00) — Yogurt + Almonds, 260 kcal, 21g protein?
-Reply 'yes op_20261127_123456_xyz' to confirm.
+Reply 'yes op_01J8Z9K2M3N4P5Q6R7S8T9V0X3' to confirm.
 ```
 
-**User:** `yes op_20261127_123456_xyz`
+**User:** `yes op_01J8Z9K2M3N4P5Q6R7S8T9V0X3`
 
-**Tool called:** `undo_last_meal` with `meal_id: "meal_20261127_003"`
+**Tool called:** `undo_last_meal` with `meal_id: "meal_01J8Z9K2M3N4P5Q6R7S8T9V0W3"` and `idempotency_key: "123456789:59"`
 
 **Tool result:**
 ```json
 {
   "success": true,
   "data": {
-    "deleted_meal_id": "meal_20261127_003",
+    "deleted_meal_id": "meal_01J8Z9K2M3N4P5Q6R7S8T9V0W3",
     "deleted_meal_category": "Snack",
     "day_totals": { "calories": 1500, "protein": 106, "net_calories": 1150 }
   }
@@ -640,9 +641,9 @@ Net after workouts: 1,150 kcal
 **Scenario:** User confirms an edit, but another process (or another user message) modified the log in the meantime.
 
 **Agent confirmation:**
-> "Edit Breakfast (08:15) — Oats: 300→310 kcal? Reply 'yes op_20261127_123456_abc' to confirm."
+> "Edit Breakfast (08:15) — Oats: 300→310 kcal? Reply 'yes op_01J8Z9K2M3N4P5Q6R7S8T9V0X1' to confirm."
 
-**User:** `yes op_20261127_123456_abc`
+**User:** `yes op_01J8Z9K2M3N4P5Q6R7S8T9V0X1`
 
 **Tool behavior:** Re-reads GitHub file. If SHA changed since confirmation was stored:
 ```
@@ -658,16 +659,16 @@ Net after workouts: 1,150 kcal
 
 ## Summary of Confirmation Requirements
 
-| Tool | Confirmation | Trigger |
-|------|--------------|---------|
-| `add_meal` | No | — |
-| `edit_meal` | **Yes** | Destructive modification |
-| `delete_meal` | **Yes** | Deletion |
-| `undo_last_meal` | **Yes** | Deletion |
-| `log_water` | No | — |
-| `update_metrics` | No | — |
-| `add_workout` | No | — |
-| `get_*` | No | Read-only |
+| Tool | Confirmation | Idempotency key | Trigger |
+|------|--------------|-----------------|---------|
+| `add_meal` | No | **Yes** | — |
+| `edit_meal` | **Yes** | **Yes** | Destructive modification |
+| `delete_meal` | **Yes** | **Yes** | Deletion |
+| `undo_last_meal` | **Yes** | **Yes** | Deletion |
+| `log_water` | No | **Yes** | — |
+| `update_metrics` | No | **Yes** | — |
+| `add_workout` | No | **Yes** | — |
+| `get_*` | No | No | Read-only |
 
 ---
 
@@ -680,7 +681,9 @@ Net after workouts: 1,150 kcal
 | `DUPLICATE_ID` | "That meal ID already exists. Try again?" |
 | `NO_CHANGES` | "Nothing to update. What would you like to change?" |
 | `EMPTY_LOG` | "No meals to undo today." |
-| `GITHUB_ERROR` | "Sync issue with GitHub. I'll retry automatically." |
+| `GITHUB_AMBIGUOUS` | "GitHub may not have saved that. I'm checking before retrying." |
+| `IDEMPOTENCY_CONFLICT` | "That request was already used for a different change. Please send a new message." |
+| `OPERATION_IN_PROGRESS` | "That request is still being processed. Please wait a moment." |
 | `PARSE_ERROR` | "The log file has errors. Run `build.py` to see details." |
 | `CONCURRENT_MODIFICATION` | "The log was modified since you confirmed. Please review and confirm again." |
 | `CONFIRMATION_EXPIRED` | "Confirmation expired. Please re-request the action." |
